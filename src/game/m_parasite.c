@@ -15,6 +15,9 @@ parasite
 #define PARASITE_PROBOSCIS_SPEED    1250
 #define PARASITE_PROBOSCIS_RETRACT_MODIFIER 2.0f
 
+// proboscis tip "style"
+enum { Flying, Stuck, Retracting, Retracted };
+
 static int sound_pain1;
 static int sound_pain2;
 static int sound_die;
@@ -184,7 +187,7 @@ static void proboscis_retract(edict_t *self);
 
 static void parasite_run(edict_t *self)
 {
-    if (self->proboscus && self->proboscus->style != 2)
+    if (self->proboscus && self->proboscus->style != Retracting)
         proboscis_retract(self->proboscus);
 
     if (self->monsterinfo.aiflags & AI_STAND_GROUND)
@@ -251,7 +254,7 @@ const mmove_t parasite_move_fire_proboscis;
 static void parasite_break_wait(edict_t *self)
 {
     // prob exploded?
-    if (self->proboscus && self->proboscus->style != 3)
+    if (self->proboscus && self->proboscus->style != Retracted)
         self->monsterinfo.nextframe = FRAME_break19;
     else if (brandom()) {
         // don't get hurt
@@ -272,9 +275,9 @@ static void proboscis_retract(edict_t *self)
     self->movetype = MOVETYPE_NONE;
     self->r.solid = SOLID_NOT;
     // come back real hard
-    if (self->style != 2)
+    if (self->style != Retracting)
         self->speed *= PARASITE_PROBOSCIS_RETRACT_MODIFIER;
-    self->style = 2;
+    self->style = Retracting;
     trap_LinkEntity(self);
 }
 
@@ -362,14 +365,14 @@ void TOUCH(proboscis_touch)(edict_t *self, edict_t *other, const trace_t *tr, bo
         if (tr->startsolid)
             p = tr->endpos;
         else {
-            vec3_t dir = Vec3_Direction(self->s.origin, tr->endpos);
-            p = Vec3_MA(tr->endpos, -12, dir);
+            vec3_t dir = Vec3_Normalize(self->velocity);
+            p = Vec3_MA(tr->endpos, 12, dir);
         }
 
         owner->monsterinfo.nextframe = FRAME_drain06;
         self->movetype = MOVETYPE_NONE;
         self->r.solid = SOLID_NOT;
-        self->style = 1;
+        self->style = Stuck;
         // stick to this guy
         self->move_origin = Vec3_Sub(p, other->s.origin);
         self->enemy = other;
@@ -386,7 +389,7 @@ void TOUCH(proboscis_touch)(edict_t *self, edict_t *other, const trace_t *tr, bo
             owner->monsterinfo.active_move = &parasite_move_break;
             self->movetype = MOVETYPE_NONE;
             self->r.solid = SOLID_NOT;
-            self->style = 1;
+            self->style = Stuck;
             owner->s.angles.yaw = self->s.angles.yaw;
         }
     }
@@ -464,15 +467,16 @@ void THINK(proboscis_think)(edict_t *self)
 
     self->nextthink = level.time + FRAME_TIME; // start doing stuff on next frame
 
-    // retracting; keep pulling until we hit the parasite
-    if (self->style == 2) {
+    switch (self->style) {
+    case Retracting: {
+        // retracting; keep pulling until we hit the parasite
         vec3_t start = parasite_get_proboscis_start(owner);
         vec3_t dir = Vec3_Sub(self->s.origin, start);
         float dist = Vec3_Normalize(&dir);
 
         if (dist <= (self->speed * 2) * FRAME_TIME_SEC) {
             // reached target; free self on next frame, let parasite know
-            self->style = 3;
+            self->style = Retracted;
             self->think = proboscis_reset;
             self->s.origin = start;
             trap_LinkEntity(self);
@@ -482,9 +486,12 @@ void THINK(proboscis_think)(edict_t *self)
         // pull us in
         self->s.origin = Vec3_MA(self->s.origin, -(self->speed * FRAME_TIME_SEC), dir);
         trap_LinkEntity(self);
-    // stuck on target; do damage, suck health
-    // and check if target goes away
-    } else if (self->style == 1) {
+        break;
+    }
+
+    case Stuck:
+        // stuck on target; do damage, suck health
+        // and check if target goes away
         if (!self->enemy) {
             // stuck in wall
         } else if (!self->enemy->r.inuse || self->enemy->health <= 0 || !self->enemy->takedamage) {
@@ -518,8 +525,9 @@ void THINK(proboscis_think)(edict_t *self)
 
             trap_LinkEntity(self);
         }
-    // flying
-    } else if (self->style == 0) {
+        break;
+
+    case Flying:
         // owner gone away?
         if (!has_valid_enemy(owner)) {
             proboscis_retract(self);
@@ -596,7 +604,7 @@ static void fire_proboscis(edict_t *self, vec3_t start, vec3_t dir, float speed)
 
 static void parasite_fire_proboscis(edict_t *self)
 {
-    if (self->proboscus && self->proboscus->style != 2)
+    if (self->proboscus && self->proboscus->style != Retracting)
         proboscis_reset(self->proboscus);
 
     vec3_t start = parasite_get_proboscis_start(self);
@@ -619,7 +627,7 @@ static void parasite_proboscis_wait(edict_t *self)
 static void parasite_proboscis_pull_wait(edict_t *self)
 {
     // prob exploded?
-    if (!self->proboscus || self->proboscus->style == 3) {
+    if (!self->proboscus || self->proboscus->style == Retracted) {
         self->monsterinfo.nextframe = FRAME_drain14;
         return;
     }
@@ -630,7 +638,7 @@ static void parasite_proboscis_pull_wait(edict_t *self)
     else
         self->monsterinfo.nextframe = FRAME_drain12;
 
-    if (self->proboscus->style != 2)
+    if (self->proboscus->style != Retracting)
         proboscis_retract(self->proboscus);
 }
 
@@ -661,7 +669,7 @@ void MONSTERINFO_ATTACK(parasite_attack)(edict_t *self)
     if (!M_CheckClearShot(self, parasite_drain_offsets[0]))
         return;
 
-    if (self->proboscus && self->proboscus->style != 2)
+    if (self->proboscus && self->proboscus->style != Retracting)
         proboscis_retract(self->proboscus);
 
     M_SetAnimation(self, &parasite_move_fire_proboscis);
@@ -797,7 +805,7 @@ static const gib_def_t parasite_gibs[] = {
 
 void DIE(parasite_die)(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, vec3_t point, mod_t mod)
 {
-    if (self->proboscus && self->proboscus->style != 2)
+    if (self->proboscus && self->proboscus->style != Retracting)
         proboscis_reset(self->proboscus);
 
     // check for gib
@@ -849,7 +857,7 @@ void PAIN(parasite_pain)(edict_t *self, edict_t *other, float kick, int damage, 
     if (level.time < self->pain_debounce_time)
         return;
 
-    if (self->proboscus && self->proboscus->style != 2)
+    if (self->proboscus && self->proboscus->style != Retracting)
         proboscis_retract(self->proboscus);
 
     self->pain_debounce_time = level.time + Time_FromSec(3);

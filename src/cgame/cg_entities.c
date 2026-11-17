@@ -463,8 +463,8 @@ static void CG_DrawBeam(const cg_entity_t *cent, vec3_t start, vec3_t end)
     else
         model_length = 30.0f * scale;
 
-    // correction for grapple cable model, which has origin in the middle
-    if (model == cgs.models.grapple_cable) {
+    // correction for models which have origin in the middle
+    if (model == cgs.models.grapple_cable || model == cgs.models.parasite_segment) {
         org = Vec3_MA(org, model_length * 0.5f, dir);
         len -= model_length * 0.5f;
     }
