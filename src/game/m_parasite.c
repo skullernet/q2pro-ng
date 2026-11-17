@@ -602,7 +602,7 @@ static void parasite_fire_proboscis(edict_t *self)
     vec3_t start = parasite_get_proboscis_start(self);
 
     vec3_t dir;
-    M_PredictAim(self, self->enemy, start, PARASITE_PROBOSCIS_SPEED, false, crandom_open() * PARASITE_MISS_CHANCE, &dir, NULL);
+    M_PredictAim(self, self->enemy, start, PARASITE_PROBOSCIS_SPEED, PA_NONE, crandom_open() * PARASITE_MISS_CHANCE, &dir, NULL);
 
     fire_proboscis(self, start, dir, PARASITE_PROBOSCIS_SPEED);
 }

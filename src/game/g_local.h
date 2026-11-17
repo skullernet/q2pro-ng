@@ -1767,6 +1767,13 @@ typedef enum {
     JUMP_DOWN
 } blocked_jump_result_t;
 
+typedef enum {
+    PA_NONE = 0U,
+    PA_EYES = BIT(0),
+    PA_BEAM = BIT(1),
+    PA_JUMP = BIT(2)
+} pa_flags_t;
+
 bool blocked_checkplat(edict_t *self, float dist);
 blocked_jump_result_t blocked_checkjump(edict_t *self, float dist);
 bool monsterlost_checkhint(edict_t *self);
@@ -1776,7 +1783,7 @@ edict_t *SpawnBadArea(box3_t absbox, gtime_t lifespan, edict_t *owner);
 edict_t *CheckForBadArea(edict_t *ent);
 bool MarkTeslaArea(edict_t *self, edict_t *tesla);
 void InitHintPaths(void);
-void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed, bool eye_height, float offset, vec3_t *aimdir, vec3_t *aimpoint);
+void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed, pa_flags_t flags, float offset, vec3_t *aimdir, vec3_t *aimpoint);
 bool M_CalculatePitchToFire(edict_t *self, vec3_t target, vec3_t start, vec3_t *aim, float speed, float time_remaining, bool mortar, bool destroy_on_touch);
 bool below(edict_t *self, edict_t *other);
 void M_MonsterDodge(edict_t *self, edict_t *attacker, gtime_t eta, trace_t *tr, bool gravity);

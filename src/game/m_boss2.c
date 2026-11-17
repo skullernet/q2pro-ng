@@ -98,7 +98,7 @@ static void boss2_firebullet_right(edict_t *self)
     vec3_t forward, right, start;
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_BOSS2_MACHINEGUN_R1], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, true, -0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.2f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD * 3, DEFAULT_BULLET_VSPREAD, MZ2_BOSS2_MACHINEGUN_R1);
 }
 
@@ -107,7 +107,7 @@ static void boss2_firebullet_left(edict_t *self)
     vec3_t forward, right, start;
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_BOSS2_MACHINEGUN_L1], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, true, -0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.2f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD * 3, DEFAULT_BULLET_VSPREAD, MZ2_BOSS2_MACHINEGUN_L1);
 }
 

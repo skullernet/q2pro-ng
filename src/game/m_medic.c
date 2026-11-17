@@ -748,7 +748,7 @@ static void ShamedicCastLightningWithOffset(edict_t *self, vec3_t offset, edict_
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, offset, forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, false, 0.1f, &dir, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, 0.1f, &dir, NULL);
 
     end = Vec3_MA(start, 8192, dir);
     trace_t tr = G_TraceLine(start, end, self->s.number, MASK_PROJECTILE | CONTENTS_SLIME | CONTENTS_LAVA);

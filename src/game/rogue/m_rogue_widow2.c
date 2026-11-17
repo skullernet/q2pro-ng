@@ -95,7 +95,7 @@ void PRETHINK(widow2_beamfire_update)(edict_t *self)
         // regular beam attack
         flashnum = MZ2_WIDOW2_BEAMER_1 + owner->s.frame - FRAME_fireb05;
         start = M_ProjectFlashSource(owner, monster_flash_offset[flashnum], forward, right);
-        M_PredictAim(owner, owner->enemy, start, 0, false, 0.1f, &forward, NULL);
+        M_PredictAim(owner, owner->enemy, start, 0, PA_BEAM, 0.1f, &forward, NULL);
     } else if ((owner->s.frame >= FRAME_spawn04) && (owner->s.frame <= FRAME_spawn14)) {
         // sweep
         flashnum = MZ2_WIDOW2_BEAM_SWEEP_1 + owner->s.frame - FRAME_spawn04;
@@ -285,7 +285,7 @@ static void WidowDisrupt(edict_t *self)
         dir = Vec3_Direction(self->pos1, start);
         monster_fire_tracker(self, start, dir, 20, 500, self->enemy, MZ2_WIDOW_DISRUPTOR);
     } else {
-        M_PredictAim(self, self->enemy, start, 1200, true, 0, &dir, NULL);
+        M_PredictAim(self, self->enemy, start, 1200, PA_EYES, 0, &dir, NULL);
         monster_fire_tracker(self, start, dir, 20, 1200, NULL, MZ2_WIDOW_DISRUPTOR);
     }
 

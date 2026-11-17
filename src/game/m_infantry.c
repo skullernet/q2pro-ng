@@ -286,7 +286,7 @@ static void InfantryMachineGun(edict_t *self)
         start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
 
         if (self->enemy)
-            M_PredictAim(self, self->enemy, start, 0, true, -0.2f, &forward, NULL);
+            M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.2f, &forward, NULL);
         else
             AngleVectors(self->s.angles, &forward, NULL, NULL);
     } else {

@@ -408,7 +408,7 @@ static void gunner_fire_machinegun(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, true, -0.2f, &aim, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.2f, &aim, NULL);
     monster_fire_bullet(self, start, aim, 3, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flash_number);
 }
 
@@ -423,7 +423,7 @@ static void gunner_fire_flechette(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
-    M_PredictAim(self, self->enemy, start, 800, false, frandom() * 0.3f, &aim, NULL);
+    M_PredictAim(self, self->enemy, start, 800, PA_NONE, frandom() * 0.3f, &aim, NULL);
     for (int i = 0; i < 3; i++)
         aim.xyz[i] += crandom_open() * 0.025f;
 

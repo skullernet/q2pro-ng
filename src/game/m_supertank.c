@@ -276,7 +276,7 @@ static void supertankGrenade(edict_t *self)
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
 
     vec3_t aim_point;
-    M_PredictAim(self, self->enemy, start, 0, false, crandom_open() * 0.1f, &forward, &aim_point);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, crandom_open() * 0.1f, &forward, &aim_point);
 
     for (int i = 0; i < 5; i++) {
         float speed = 500 + i * 100;
@@ -471,7 +471,7 @@ static void supertankRocket(edict_t *self)
         dir = Vec3_Direction(vec, start);
         monster_fire_heat(self, start, dir, 40, 500, flash_number, 0.075f);
     } else {
-        M_PredictAim(self, self->enemy, start, 750, false, 0, &forward, NULL);
+        M_PredictAim(self, self->enemy, start, 750, PA_NONE, 0, &forward, NULL);
         monster_fire_rocket(self, start, forward, 50, 750, flash_number);
     }
 }
@@ -495,7 +495,7 @@ static void supertank_fire_plasma(edict_t *self)
     AngleVectors(Vec3(0, self->s.angles.yaw, 0), &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 725, false, frandom() * 0.3f, &aim, NULL);
+    M_PredictAim(self, self->enemy, start, 725, PA_NONE, frandom() * 0.3f, &aim, NULL);
     for (int i = 0; i < 3; i++)
         aim.xyz[i] += crandom_open() * 0.025f;
     monster_fire_plasma(self, start, aim, damage, 725, flash_number, radius_damage, radius_damage);
@@ -512,7 +512,7 @@ static void supertank_fire_bullet(edict_t *self)
     AngleVectors(Vec3(0, self->s.angles.yaw, 0), &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, true, -0.1f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.1f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD * 3, DEFAULT_BULLET_VSPREAD * 3, flash_number);
 }
 

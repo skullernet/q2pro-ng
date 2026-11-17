@@ -295,7 +295,7 @@ static void guardian_fire_blaster(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, &up);
     start = M_ProjectFlashSource(self, monster_flash_offset[id], forward, right);
-    M_PredictAim(self, self->enemy, start, 1000, false, crandom() * 0.1f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 1000, PA_NONE, crandom() * 0.1f, &forward, NULL);
     forward = Vec3_MA(forward, crandom() * 0.02f, right);
     forward = Vec3_MA(forward, crandom() * 0.02f, up);
     forward = Vec3_Normalize(forward);
@@ -371,7 +371,7 @@ void PRETHINK(guardian_fire_update)(edict_t *laser)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, laser_positions[!!laser->style], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, false, 0.3f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_BEAM, 0.3f, &forward, NULL);
 
     forward.x += crandom() * 0.02f;
     forward.y += crandom() * 0.02f;

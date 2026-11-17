@@ -253,7 +253,7 @@ void PRETHINK(wizarcuda_beamfire_update)(edict_t *self)
     AngleVectors(owner->s.angles, &forward, &right, NULL);
 
     vec3_t start = M_ProjectFlashSource(owner, monster_flash_offset[MZ2_WIZARD_BEAM], forward, right);
-    M_PredictAim(owner, owner->enemy, start, 0, false, 0.1f, &forward, NULL);
+    M_PredictAim(owner, owner->enemy, start, 0, PA_BEAM, 0.1f, &forward, NULL);
 
     heatbeam_update(self, start, forward);
 }

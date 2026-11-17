@@ -521,7 +521,7 @@ static void chtjor_firebullet_right(edict_t *self)
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_CHTJOR_ROCKET_R], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, false, -0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, -0.2f, &forward, NULL);
 
     if (self->style)
         fire_rocket_shamjorg(self, start, forward, 35, 725, MZ2_CHTJOR_ROCKET_R);
@@ -536,7 +536,7 @@ static void chtjor_firebullet_left(edict_t *self)
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_CHTJOR_ROCKET_L], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, false, 0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, 0.2f, &forward, NULL);
 
     if (self->style)
         fire_rocket_shamjorg(self, start, forward, 35, 725, MZ2_CHTJOR_ROCKET_L);

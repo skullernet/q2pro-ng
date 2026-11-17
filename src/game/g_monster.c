@@ -86,7 +86,7 @@ void M_BossPredictiveRocket(edict_t *self, const float *offset, float speed, mon
 
     for (int i = 0; i < 4; i++, mz++) {
         start = M_ProjectFlashSource(self, monster_flash_offset[mz], forward, right);
-        M_PredictAim(self, self->enemy, start, speed, false, offset[i], &dir, NULL);
+        M_PredictAim(self, self->enemy, start, speed, PA_NONE, offset[i], &dir, NULL);
         fire_rocket(self, start, dir, damage, speed, damage + 20, damage);
     }
 }

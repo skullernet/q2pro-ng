@@ -774,7 +774,7 @@ static void GunnerCmdrFire(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
-    M_PredictAim(self, self->enemy, start, 800, false, frandom() * 0.3f, &aim, NULL);
+    M_PredictAim(self, self->enemy, start, 800, PA_NONE, frandom() * 0.3f, &aim, NULL);
     aim = Vec3_Add(aim, Vec3_Scale(Vec3_CenterRandom(), 0.025f));
     monster_fire_flechette(self, start, aim, 4, 800, flash_number);
 }
@@ -945,7 +945,7 @@ static void GunnerCmdrGrenade(edict_t *self)
         aim = Vec3_MA(forward, spread, right);
         aim = Vec3_MA(aim, pitch, up);
     } else {
-        M_PredictAim(self, self->enemy, start, 800, false, 0, &aim, NULL);
+        M_PredictAim(self, self->enemy, start, 800, PA_NONE, 0, &aim, NULL);
         aim = Vec3_MA(aim, spread, right);
     }
     aim = Vec3_Normalize(aim);

@@ -308,7 +308,7 @@ static void hellknight_jump_takeoff(edict_t *self)
     float length = Vec3_Distance(self->s.origin, self->enemy->s.origin);
     float fwd_speed = length * 1.95f;
     vec3_t dir, forward;
-    M_PredictAim(self, self->enemy, self->s.origin, fwd_speed, false, 0, &dir, NULL);
+    M_PredictAim(self, self->enemy, self->s.origin, fwd_speed, PA_JUMP, 0, &dir, NULL);
     self->s.angles.yaw = vectoyaw(dir);
     AngleVectors(self->s.angles, &forward, NULL, NULL);
     self->s.origin.z += 1;

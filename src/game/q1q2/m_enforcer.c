@@ -168,7 +168,7 @@ static void FireEnforcerFlechette(edict_t *self, int type)
 
     start = M_ProjectFlashSource(self, monster_flash_offset[flash_number], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 800, false, frandom() * 0.3f, &aim, NULL);
+    M_PredictAim(self, self->enemy, start, 800, PA_NONE, frandom() * 0.3f, &aim, NULL);
     for (int i = 0; i < 3; i++)
         aim.xyz[i] += crandom_open() * 0.025f;
 

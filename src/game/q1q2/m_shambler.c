@@ -310,7 +310,7 @@ static void ShamblerCastLightning(edict_t *self)
     start = M_ProjectFlashSource(self, offset, forward, right);
 
     // calc direction to where we targeted
-    M_PredictAim(self, self->enemy, start, 0, false, (self->spawnflags & SPAWNFLAG_SHAMBLER_PRECISE) ? 0.0f : 0.1f, &dir, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, (self->spawnflags & SPAWNFLAG_SHAMBLER_PRECISE) ? 0.0f : 0.1f, &dir, NULL);
 
     end = Vec3_MA(start, 8192, dir);
     trace_t tr = G_TraceLine(start, end, self->s.number, MASK_PROJECTILE | CONTENTS_SLIME | CONTENTS_LAVA);
@@ -391,7 +391,7 @@ static void ShamblerRocket(edict_t *self)
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_SHAMBLER_ROCKET], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 650, false, (self->spawnflags & SPAWNFLAG_SHAMBLER_PRECISE) ? 0.0f : 0.1f, &dir, NULL);
+    M_PredictAim(self, self->enemy, start, 650, PA_NONE, (self->spawnflags & SPAWNFLAG_SHAMBLER_PRECISE) ? 0.0f : 0.1f, &dir, NULL);
     monster_fire_rocket(self, start, dir, 100, 650, MZ2_SHAMBLER_ROCKET);
 
     if (self->fly_sound_debounce_time > level.time)

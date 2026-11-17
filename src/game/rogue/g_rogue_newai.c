@@ -818,10 +818,26 @@ bool MarkTeslaArea(edict_t *self, edict_t *tesla)
 // offset is how much time to miss by
 // aimdir is the resulting aim direction (pass in NULL if you don't want it)
 // aimpoint is the resulting aimpoint (pass in NULL if don't want it)
-void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed, bool eye_height, float offset, vec3_t *aimdir, vec3_t *aimpoint)
+
+static float M_GetAimOffset(edict_t *target, pa_flags_t flags)
+{
+    // aim at center by default
+    if (!(flags & PA_EYES))
+        return (target->r.box.maxs.z + target->r.box.mins.z) * 0.5f;
+
+    // aim at top so beam stays visible
+    if (flags & PA_BEAM)
+        return target->r.box.maxs.z - 1;
+
+    // aim at viewheight
+    return target->viewheight;
+}
+
+void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed, pa_flags_t flags, float offset, vec3_t *aimdir, vec3_t *aimpoint)
 {
     vec3_t dir, vec, aim;
     float  dist, time;
+    trace_t tr;
 
     if (!target || !target->r.inuse) {
         if (aimdir)
@@ -832,19 +848,19 @@ void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed
     }
 
     dir = Vec3_Sub(target->s.origin, start);
-    if (eye_height)
-        dir.z += target->viewheight;
+    dir.z += M_GetAimOffset(target, flags);
 
-    vec = Vec3_Add(start, dir);
+    if (!(flags & PA_JUMP)) {
+        vec = Vec3_Add(start, dir);
 
-    // [Paril-KEX] if our current attempt is blocked, try the opposite one
-    trace_t tr = G_TraceLine(start, vec, self->s.number, MASK_PROJECTILE);
+        // [Paril-KEX] if our current attempt is blocked, try the opposite one
+        tr = G_TraceLine(start, vec, self->s.number, MASK_PROJECTILE);
 
-    if (tr.fraction < 1.0f && tr.entnum != target->s.number) {
-        eye_height = !eye_height;
-        dir = Vec3_Sub(target->s.origin, start);
-        if (eye_height)
-            dir.z += target->viewheight;
+        if (tr.fraction < 1.0f && tr.entnum != target->s.number) {
+            flags ^= PA_EYES;
+            dir = Vec3_Sub(target->s.origin, start);
+            dir.z += M_GetAimOffset(target, flags);
+        }
     }
 
     dist = Vec3_Normalize(&dir);
@@ -863,8 +879,7 @@ void M_PredictAim(edict_t *self, edict_t *target, vec3_t start, float bolt_speed
             vec = target->s.origin;
     }
 
-    if (eye_height)
-        vec.z += target->viewheight;
+    vec.z += M_GetAimOffset(target, flags);
 
     if (aimdir)
         *aimdir = Vec3_Direction(vec, start);

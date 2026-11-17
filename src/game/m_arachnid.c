@@ -161,7 +161,7 @@ static void arachnid_charge_rail(edict_t *self, monster_muzzleflash_id_t mz)
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[mz], forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, false, 0.0f, NULL, &self->pos1);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, 0.0f, NULL, &self->pos1);
 }
 
 static void arachnid_charge_rail_left(edict_t *self)
@@ -210,7 +210,7 @@ static void arachnid_rail_real(edict_t *self, monster_muzzleflash_id_t id)
         if (num_players) {
             edict_t *chosen = players_scanned[irandom1(num_players)];
 
-            M_PredictAim(self, chosen, start, 0, false, 0.0f, NULL, &self->pos1);
+            M_PredictAim(self, chosen, start, 0, PA_NONE, 0.0f, NULL, &self->pos1);
 
             dir = Vec3_Sub(chosen->s.origin, self->s.origin);
 

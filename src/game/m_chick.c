@@ -454,7 +454,7 @@ static void ChickRocket(edict_t *self)
     // PMM - lead target  (not when blindfiring)
     // 20, 35, 50, 65 chance of leading
     if ((!blindfire) && (frandom() < 0.35f))
-        M_PredictAim(self, self->enemy, start, rocketSpeed, false, 0, &dir, &vec);
+        M_PredictAim(self, self->enemy, start, rocketSpeed, PA_NONE, 0, &dir, &vec);
     // PMM - lead target
     //======
 

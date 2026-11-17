@@ -504,7 +504,7 @@ void PRETHINK(brain_laser_update)(edict_t *laser)
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, offset, forward, right);
 
-    M_PredictAim(self, self->enemy, start, 0, false, frandom2(0.1f, 0.2f), &dir, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_BEAM, frandom2(0.1f, 0.2f), &dir, NULL);
     dabeam_update(laser, start, dir);
 }
 

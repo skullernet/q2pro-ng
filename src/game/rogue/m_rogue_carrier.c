@@ -188,7 +188,7 @@ static void carrier_firebullet_right(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flashnum], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, true, -0.3f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.3f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flashnum);
 }
 
@@ -205,7 +205,7 @@ static void carrier_firebullet_left(edict_t *self)
 
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[flashnum], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, true, -0.3f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_EYES, -0.3f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flashnum);
 }
 

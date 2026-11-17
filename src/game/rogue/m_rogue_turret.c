@@ -392,10 +392,10 @@ static void TurretFire(edict_t *self)
             // on harder difficulties, randomly fire directly at enemy
             // more often; makes them more unpredictable
             if (self->spawnflags & SPAWNFLAG_TURRET_MACHINEGUN)
-                M_PredictAim(self, self->enemy, start, 0, true, 0.3f, &dir, NULL);
+                M_PredictAim(self, self->enemy, start, 0, PA_EYES, 0.3f, &dir, NULL);
             else if (frandom() < skill.integer / 5.0f) {
                 float offset = frandom1(3.0f - skill.integer) / 3.0f - frandom1(0.05f * (3.0f - skill.integer));
-                M_PredictAim(self, self->enemy, start, rocketSpeed, true, offset, &dir, NULL);
+                M_PredictAim(self, self->enemy, start, rocketSpeed, PA_EYES, offset, &dir, NULL);
             }
         }
 

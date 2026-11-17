@@ -362,7 +362,7 @@ static void TankBlaster(edict_t *self)
         if (!M_AdjustBlindfireTarget(self, start, self->monsterinfo.blind_fire_target, right, &dir))
             return;
     } else
-        M_PredictAim(self, self->enemy, start, 0, false, 0, &dir, NULL);
+        M_PredictAim(self, self->enemy, start, 0, PA_NONE, 0, &dir, NULL);
     // pmm
 
     monster_fire_blaster(self, start, dir, 30, 800, flash_number, EF_BLASTER);
@@ -426,7 +426,7 @@ static void TankRocket(edict_t *self)
     // PMM - lead target  (not when blindfiring)
     // 20, 35, 50, 65 chance of leading
     if ((!blindfire) && ((frandom() < (0.2f + ((3 - skill.integer) * 0.15f)))))
-        M_PredictAim(self, self->enemy, start, rocketSpeed, false, 0, &dir, &vec);
+        M_PredictAim(self, self->enemy, start, rocketSpeed, PA_NONE, 0, &dir, &vec);
     // PMM - lead target
     //======
 

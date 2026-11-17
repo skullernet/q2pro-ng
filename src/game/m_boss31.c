@@ -472,7 +472,7 @@ static void jorg_firebullet_right(edict_t *self)
     vec3_t forward, right, start;
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_JORG_MACHINEGUN_R1], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, false, -0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, -0.2f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MZ2_JORG_MACHINEGUN_R1);
 }
 
@@ -481,7 +481,7 @@ static void jorg_firebullet_left(edict_t *self)
     vec3_t forward, right, start;
     AngleVectors(self->s.angles, &forward, &right, NULL);
     start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_JORG_MACHINEGUN_L1], forward, right);
-    M_PredictAim(self, self->enemy, start, 0, false, 0.2f, &forward, NULL);
+    M_PredictAim(self, self->enemy, start, 0, PA_NONE, 0.2f, &forward, NULL);
     monster_fire_bullet(self, start, forward, 6, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MZ2_JORG_MACHINEGUN_L1);
 }
 

@@ -168,7 +168,7 @@ static void WidowBlaster(edict_t *self)
 
         start = M_ProjectFlashSource(self, monster_flash_offset[flashnum], forward, right);
 
-        M_PredictAim(self, self->enemy, start, 1000, true, crandom() * 0.1f, &forward, NULL);
+        M_PredictAim(self, self->enemy, start, 1000, PA_EYES, crandom() * 0.1f, &forward, NULL);
 
         // clamp it to within 10 degrees of the aiming angle (where she's facing)
         angles = vectoangles(forward);

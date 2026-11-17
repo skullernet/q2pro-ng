@@ -406,7 +406,7 @@ static void stalker_shoot_attack(edict_t *self)
     start = M_ProjectFlashSource(self, Vec3(24, 0, 6), f, r);
 
     if (frandom() < 0.3f)
-        M_PredictAim(self, self->enemy, start, 1000, true, 0, &dir, &end);
+        M_PredictAim(self, self->enemy, start, 1000, PA_EYES, 0, &dir, &end);
     else {
         end = self->enemy->s.origin;
         dir = Vec3_Direction(end, start);

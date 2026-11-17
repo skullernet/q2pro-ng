@@ -485,7 +485,7 @@ void PRETHINK(soldierh_laser_update)(edict_t *laser)
     start = M_ProjectFlashSource(self, offset, forward, right);
 
     if (!self->deadflag)
-        M_PredictAim(self, self->enemy, start, 0, false, frandom2(0.1f, 0.2f), &laser->movedir, NULL);
+        M_PredictAim(self, self->enemy, start, 0, PA_BEAM, frandom2(0.1f, 0.2f), &laser->movedir, NULL);
 
     dabeam_update(laser, start, laser->movedir);
 }
