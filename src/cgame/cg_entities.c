@@ -240,25 +240,26 @@ static void CG_DeltaPlayerstate(void)
     // damage indicators
     for (int i = 0; i < MAX_DAMAGE_INDICATORS; i++) {
         uint32_t encoded = ps->damage_indicators[i];
-        vec3_t color = vec3_origin;
-        int damage = encoded & 0xff;
-
+        int damage = encoded & 0x7F;
         if (!damage)
             continue;
 
-        if (damage & DAMAGE_INDICATOR_HEALTH)
+        vec3_t color = vec3_origin;
+
+        if (encoded & DAMAGE_INDICATOR_HEALTH)
             color.r += 1.0f;
 
-        if (damage & DAMAGE_INDICATOR_POWER)
+        if (encoded & DAMAGE_INDICATOR_POWER)
             color.g += 1.0f;
 
-        if (damage & DAMAGE_INDICATOR_ARMOR) {
+        if (encoded & DAMAGE_INDICATOR_ARMOR) {
             color.r += 1.0f;
             color.g += 1.0f;
             color.b += 1.0f;
         }
 
-        SCR_AddToDamageDisplay(damage & 0x1F, color, ByteToDir((encoded >> 8) & 0xff));
+        int yaw = (encoded >> 10) & 63;
+        SCR_AddToDamageDisplay(damage, color, yaw * (360.0f / 64.0f));
     }
 
     if (!CG_PredictionEnabled()) {

@@ -725,7 +725,7 @@ void    SCR_RemovePOI(poi_id_t id);
 void    SCR_AddPOI(poi_id_t id, vec3_t point, qhandle_t image, uint32_t color, gtime_t time);
 
 void    SCR_ClearDamageDisplays(void);
-void    SCR_AddToDamageDisplay(int damage, vec3_t color, vec3_t dir);
+void    SCR_AddToDamageDisplay(int damage, vec3_t color, float yaw);
 
 //
 // cg_servercmds.c

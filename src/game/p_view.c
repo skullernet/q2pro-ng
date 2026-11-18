@@ -162,8 +162,8 @@ static void P_DamageFeedback(edict_t *player)
     for (int i = 0; i < client->num_damage_indicators; i++) {
         const damage_indicator_t *indicator = &client->damage_indicators[i];
 
-        // encode total damage into 5 bits
-        int damage = Q_clip((indicator->health + indicator->power + indicator->armor) / 3, 1, 0x1F);
+        // encode total damage into 7 bits
+        int damage = Q_clip(indicator->health + indicator->power + indicator->armor, 1, 0x7F);
 
         // encode types in the latter 3 bits
         if (indicator->health)
@@ -173,8 +173,9 @@ static void P_DamageFeedback(edict_t *player)
         if (indicator->power)
             damage |= DAMAGE_INDICATOR_POWER;
 
-        v = Vec3_Direction(indicator->from, player->s.origin);
-        client->ps.damage_indicators[i] = DirToByte(v) << 8 | damage;
+        // encode yaw into remaining 6 bits
+        int yaw = (int)(vectoyaw(Vec3_Sub(indicator->from, player->s.origin)) * (64.0f / 360.0f)) & 63;
+        client->ps.damage_indicators[i] = yaw << 10 | damage;
     }
 
     //

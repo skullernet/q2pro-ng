@@ -33,9 +33,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define INFINITE_AMMO   MASK(AMMO_BITS)
 
-#define DAMAGE_INDICATOR_HEALTH 0x20
-#define DAMAGE_INDICATOR_ARMOR  0x40
-#define DAMAGE_INDICATOR_POWER  0x80
+#define DAMAGE_INDICATOR_HEALTH BIT(7)
+#define DAMAGE_INDICATOR_ARMOR  BIT(8)
+#define DAMAGE_INDICATOR_POWER  BIT(9)
 
 //
 // Config strings are a general means of communication from the server to all

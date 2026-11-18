@@ -1937,55 +1937,53 @@ DAMAGE INDICATORS
 ===============================================================================
 */
 
+#define SCR_DAMAGE_ENTRIES  8
+
 typedef struct {
     gtime_t time;
     int damage;
-    vec3_t color, dir;
+    vec3_t color;
     float yaw;
 } scr_damage_entry_t;
 
-static scr_damage_entry_t   scr_damage_entries[MAX_DAMAGE_INDICATORS];
+static scr_damage_entry_t   scr_damage_entries[SCR_DAMAGE_ENTRIES];
 
 void SCR_ClearDamageDisplays(void)
 {
     memset(scr_damage_entries, 0, sizeof(scr_damage_entries));
 }
 
-static scr_damage_entry_t *SCR_AllocDamageDisplay(vec3_t dir)
+static scr_damage_entry_t *SCR_AllocDamageDisplay(float yaw)
 {
-    scr_damage_entry_t *entry = scr_damage_entries;
+    scr_damage_entry_t *oldest = &scr_damage_entries[0];
 
-    for (int i = 0; i < MAX_DAMAGE_INDICATORS; i++, entry++) {
-        if (entry->time <= cgs.realtime)
-            goto new_entry;
-
-        if (Vec3_Dot(entry->dir, dir) >= 0.95f)
+    for (int i = 0; i < q_countof(scr_damage_entries); i++) {
+        scr_damage_entry_t *entry = &scr_damage_entries[i];
+        if (entry->time > cgs.realtime && entry->yaw == yaw)
             return entry;
+        if (entry->time < oldest->time)
+            oldest = entry;
     }
 
-    entry = scr_damage_entries;
-
-new_entry:
-    memset(entry, 0, sizeof(*entry));
-    return entry;
+    memset(oldest, 0, sizeof(*oldest));
+    return oldest;
 }
 
-void SCR_AddToDamageDisplay(int damage, vec3_t color, vec3_t dir)
+void SCR_AddToDamageDisplay(int damage, vec3_t color, float yaw)
 {
     if (!scr_damage_indicators.integer)
         return;
 
-    scr_damage_entry_t *entry = SCR_AllocDamageDisplay(dir);
+    scr_damage_entry_t *entry = SCR_AllocDamageDisplay(yaw);
     entry->damage += damage;
     entry->color = Vec3_Add(entry->color, color);
-    entry->dir = dir;
-    entry->yaw = vectoangles(dir).yaw;
+    entry->yaw = yaw;
     entry->time = cgs.realtime + Time_FromSec(scr_damage_indicator_time.value);
 }
 
 static void SCR_DrawDamageDisplays(void)
 {
-    for (int i = 0; i < MAX_DAMAGE_INDICATORS; i++) {
+    for (int i = 0; i < q_countof(scr_damage_entries); i++) {
         const scr_damage_entry_t *entry = &scr_damage_entries[i];
         if (entry->time <= cgs.realtime)
             continue;
@@ -2004,7 +2002,7 @@ static void SCR_DrawDamageDisplays(void)
             Vec4(0, 0, 0, 1)
         );
 
-        float w = min(scr.damage_display_size.x, entry->damage * 3) * ch_scale.value;
+        float w = min(scr.damage_display_size.x, entry->damage) * ch_scale.value;
         float h = scr.damage_display_size.y * ch_scale.value;
 
         trap_R_SetTransform(mat);
