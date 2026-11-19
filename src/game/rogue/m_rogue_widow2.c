@@ -19,6 +19,7 @@ static int sound_pain3;
 static int sound_death;
 static int sound_search1;
 static int sound_tentacles_retract;
+static int sound_beam;
 
 // sqrt(64*64*2) + sqrt(28*28*2) => 130.1
 static const vec3_t spawnpoints[] = {
@@ -132,6 +133,7 @@ static void Widow2Beam(edict_t *self)
         return;
     }
 
+    self->monsterinfo.weapon_sound = sound_beam;
     monster_fire_heatbeam(self, 10, 50, widow2_beamfire_update, flashnum);
 }
 
@@ -776,6 +778,7 @@ static void widow2_attack_beam(edict_t *self)
 static void widow2_reattack_beam(edict_t *self)
 {
     self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+    self->monsterinfo.weapon_sound = 0;
 
     if (brandom() && infront(self, self->enemy)) {
         if ((frandom() < 0.7f) || (M_SlotsLeft(self) < 2))
@@ -807,11 +810,13 @@ void PAIN(widow2_pain)(edict_t *self, edict_t *other, float kick, int damage, mo
         if (damage < 75) {
             if ((skill.integer < 3) && (frandom() < (0.6f - (0.2f * skill.integer)))) {
                 self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+                self->monsterinfo.weapon_sound = 0;
                 M_SetAnimation(self, &widow2_move_pain);
             }
         } else {
             if ((skill.integer < 3) && (frandom() < (0.75f - (0.1f * skill.integer)))) {
                 self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+                self->monsterinfo.weapon_sound = 0;
                 M_SetAnimation(self, &widow2_move_pain);
             }
         }
@@ -872,6 +877,7 @@ void DIE(widow2_die)(edict_t *self, edict_t *inflictor, edict_t *attacker, int d
     self->takedamage = false;
     self->count = 0;
     KillChildren(self);
+    self->monsterinfo.weapon_sound = 0;
     self->monsterinfo.quad_time = 0;
     self->monsterinfo.double_time = 0;
     self->monsterinfo.invincible_time = 0;
@@ -933,6 +939,7 @@ void PR_monster_widow2(void)
     sound_death = G_SoundIndex("widow/death.wav");
     sound_search1 = G_SoundIndex("bosshovr/bhvunqv1.wav");
     sound_tentacles_retract = G_SoundIndex("brain/brnatck3.wav");
+    sound_beam = G_SoundIndex("weapons/bfg__l1a.wav");
 }
 
 /*QUAKED monster_widow2 (1 .5 0) (-70 -70 0) (70 70 144) Ambush Trigger_Spawn Sight
