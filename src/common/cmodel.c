@@ -434,7 +434,8 @@ contents_t CM_PointContents(vec3_t p, const mnode_t *headnode)
         const mbrushside_t *side = brush->firstbrushside;
         int j;
 
-        if (!brush->numsides)
+        // doesn't contribute
+        if ((brush->contents & contents) == brush->contents)
             continue;
 
         for (j = 0; j < brush->numsides; j++, side++)
@@ -442,7 +443,7 @@ contents_t CM_PointContents(vec3_t p, const mnode_t *headnode)
                 break;
 
         // inside this brush
-        if (j == brush->numsides)
+        if (brush->numsides && j == brush->numsides)
             contents |= brush->contents;
     }
 
