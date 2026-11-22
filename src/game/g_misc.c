@@ -2160,7 +2160,7 @@ static void SetupMannequinModel(edict_t *self, int model_type, const char *weapo
 
     self->model = G_CopyString(va("players/%s/tris.md2", model_name));
     self->s.modelindex2 = G_ModelIndex(va("players/%s/%s.md2", model_name, weapon));
-    trap_SetConfigstring(CS_PLAYERSKINS + self->s.skinnum, va("mannequin\\%s/%s", model_name, skin));
+    trap_SetConfigstring(CS_PLAYERSKINS + self->s.skinnum, va("skin\\%s/%s", model_name, skin));
 }
 
 /*QUAKED misc_player_mannequin (1.0 1.0 0.0) (-32 -32 -32) (32 32 32)
