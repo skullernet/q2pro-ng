@@ -67,7 +67,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #if USE_CLIENT
 
-#define MAX_LOOPBACK    4
+#define MAX_LOOPBACK    16
 
 typedef struct {
     byte        data[MAX_PACKETLEN];

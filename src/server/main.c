@@ -1534,56 +1534,47 @@ gtime_t SV_Frame(gtime_t delta, gtime_t delta_s)
 
     // move autonomous things around if enough time has passed
     sv.frameresidual += delta_s;
-    if (sv.frameresidual < sv.frametime) {
-        return sv.frametime - sv.frameresidual;
-    }
 
-    if (svs.initialized) {
-        // check timeouts
-        SV_CheckTimeouts();
+    while (sv.frameresidual >= sv.frametime) {
+        if (svs.initialized) {
+            // check timeouts
+            SV_CheckTimeouts();
 
-        // update ping based on the last known frame from all clients
-        SV_CalcPings();
+            // update ping based on the last known frame from all clients
+            SV_CalcPings();
 
-        // give the clients some timeslices
-        SV_GiveMsec();
+            // give the clients some timeslices
+            SV_GiveMsec();
 
-        // update navigation nodes
-        Nav_Frame();
+            // update navigation nodes
+            Nav_Frame();
 
-        // let everything in the world think and move
-        SV_RunGameFrame();
+            // let everything in the world think and move
+            SV_RunGameFrame();
 
-        // send messages back to the UDP clients
-        SV_SendClientMessages();
+            // send messages back to the UDP clients
+            SV_SendClientMessages();
 
-        // send a heartbeat to the master if needed
-        SV_MasterHeartbeat();
+            // send a heartbeat to the master if needed
+            SV_MasterHeartbeat();
 
-        // clear teleport flags, etc for next frame
-        ge->PrepFrame();
+            // clear teleport flags, etc for next frame
+            ge->PrepFrame();
 
-        // advance for next frame
-        sv.framenum++;
-    }
+            // advance for next frame
+            sv.framenum++;
+        }
 
-    if (COM_DEDICATED) {
-        // run cmd buffer in dedicated mode
-        Cbuf_Frame(&cmd_buffer);
+        if (COM_DEDICATED) {
+            // run cmd buffer in dedicated mode
+            Cbuf_Frame(&cmd_buffer);
+        }
+
+        sv.frameresidual -= sv.frametime;
     }
 
     // decide how long to sleep next frame
-    sv.frameresidual -= sv.frametime;
-    if (sv.frameresidual < sv.frametime) {
-        return sv.frametime - sv.frameresidual;
-    }
-
-    // don't accumulate bogus residual
-    if (sv.frameresidual > Time_FromMsec(250)) {
-        sv.frameresidual = Time_FromMsec(100);
-    }
-
-    return 0;
+    return sv.frametime - sv.frameresidual;
 }
 
 //============================================================================
