@@ -752,6 +752,8 @@ static qhandle_t g_savefile;
 // writing
 //
 
+#define BLOCK_SIZE  4096
+
 static const union {
     level_locals_t level;
     game_locals_t game;
@@ -760,31 +762,52 @@ static const union {
 } empty;
 
 static struct {
+    char data[BLOCK_SIZE];
+    int cursize;
     int indent;
 } block;
 
 #define indent(s)   (int)(block.indent + strlen(s)), s
 
+static void flush_block(void)
+{
+    int res = trap_FS_WriteFile(block.data, block.cursize, g_savefile);
+    if (res != block.cursize) {
+        char buf[MAX_QPATH];
+        trap_FS_ErrorString(res, buf, sizeof(buf));
+        G_Error("error writing savegame: %s", buf);
+    }
+}
+
 q_printf(1, 2)
 static void write_str(const char *fmt, ...)
 {
     va_list     argptr;
-    char        text[MAX_STRING_CHARS * 4];
     size_t      len;
-    int         res;
 
     va_start(argptr, fmt);
-    len = Q_vsnprintf(text, sizeof(text), fmt, argptr);
+    len = Q_vsnprintf(block.data + block.cursize, sizeof(block.data) - block.cursize, fmt, argptr);
     va_end(argptr);
 
-    if (len >= sizeof(text))
-        G_Error("oversize text");
-
-    res = trap_FS_WriteFile(text, len, g_savefile);
-    if (res != len) {
-        trap_FS_ErrorString(res, text, sizeof(text));
-        G_Error("error writing savegame: %s", text);
+    if (len < sizeof(block.data) - block.cursize) {
+        block.cursize += len;
+        return;
     }
+
+    if (!g_savefile) {
+        block.cursize = sizeof(block.data) - 1;
+        return;
+    }
+
+    flush_block();
+
+    va_start(argptr, fmt);
+    len = Q_vsnprintf(block.data, sizeof(block.data), fmt, argptr);
+    va_end(argptr);
+
+    if (len >= sizeof(block.data))
+        G_Error("oversize text");
+    block.cursize = len;
 }
 
 static void begin_block(const char *name)
@@ -844,8 +867,7 @@ static void write_vec4(const char *name, vec4_t v)
 
 static void write_string(const char *name, const char *s)
 {
-    char buffer[MAX_STRING_CHARS * 4];
-
+    char buffer[BLOCK_SIZE];
     COM_EscapeString(buffer, s, sizeof(buffer));
     write_str("%*s \"%s\"\n", indent(name), buffer);
 }
@@ -1050,12 +1072,48 @@ static void write_fields(const char *name, const save_field_t *field, const void
     end_block();
 }
 
+/*
+=================
+G_ShowEntityFields
+
+Print entity fields into configstring for debugging
+=================
+*/
+void G_ShowEntityFields(edict_t *ent)
+{
+    if (!ent) {
+        trap_ClientConfigstring(g_edicts, CS_DEBUG_STRING, "", false);
+        return;
+    }
+
+    // not writing savegame
+    g_savefile = 0;
+
+    block.cursize = 0;
+    block.indent = 0;
+
+    // init dummy entity to get default values
+    edict_t *nullent = &g_edicts[ENTITYNUM_NONE];
+    G_InitEdict(nullent);
+
+    // don't dump reinforcements, it's too much
+    int tmp = ent->monsterinfo.reinforcements.num_reinforcements;
+    ent->monsterinfo.reinforcements.num_reinforcements = 0;
+
+    // write a block of data
+    write_fields(va("%d", ent->s.number), edict_t_fields, nullent, ent);
+    ent->monsterinfo.reinforcements.num_reinforcements = tmp;
+
+    memset(nullent, 0, sizeof(*nullent));
+    trap_ClientConfigstring(g_edicts, CS_DEBUG_STRING, block.data, false);
+}
+
 //
 // reading
 //
 
 static struct {
-    char data[MAX_STRING_CHARS * 4];
+    char data[BLOCK_SIZE];
     char token[MAX_STRING_CHARS];
     const char *ptr;
     int len;
@@ -1601,6 +1659,8 @@ qvm_exported void G_WriteGame(qhandle_t handle, bool autosave)
     for (int i = 0; i < game.maxclients; i++)
         write_fields(va("%d", i), gclient_t_fields, &empty.client, &g_clients[i]);
     end_block();
+
+    flush_block();
 }
 
 qvm_exported void G_ReadGame(qhandle_t handle)
@@ -1668,6 +1728,7 @@ qvm_exported void G_WriteLevel(qhandle_t handle)
     }
     end_block();
 
+    flush_block();
     memset(nullent, 0, sizeof(*nullent));
 }
 

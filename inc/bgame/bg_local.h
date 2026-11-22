@@ -61,6 +61,7 @@ typedef enum {
     CS_AIRACCEL,
     CS_PHYSICS_FLAGS,
     CS_MAXCLIENTS,
+    CS_DEBUG_STRING,
 
 // generic configstring ranges
     CS_MODELS               = 32,

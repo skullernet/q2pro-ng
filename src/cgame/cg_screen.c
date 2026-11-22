@@ -2134,6 +2134,29 @@ static void SCR_DrawFps(void)
     SCR_DrawStringEx(scr.hud_width, 0, UI_RIGHT, -1, va("%dfps", scr.fps), scr.big_font);
 }
 
+static void SCR_DrawDebugString(void)
+{
+    char string[MAX_NET_STRING];
+
+    if (!trap_GetConfigstring(CS_DEBUG_STRING, string, sizeof(string)))
+        return;
+
+    float h = trap_R_GetFontHeight(scr.small_font);
+    float w = 0;
+    int lines = 0;
+    char *s = string;
+    while (*s) {
+        char *p = Q_strchrnul(s, '\n');
+        float x = trap_R_MeasureString(UI_NONE, p - s, s, scr.small_font);
+        w = max(w, x);
+        s = *p ? p + 1 : p;
+        lines++;
+    }
+
+    trap_R_DrawFill32(0, 0, w, lines * h, MakeColor(0, 0, 0, 64));
+    SCR_DrawStringMulti(0, 0, UI_NONE, -1, string, scr.small_font);
+}
+
 static void SCR_DrawPause(void)
 {
     if (!sv_paused.integer)
@@ -2265,6 +2288,8 @@ static void SCR_Draw2D(void)
     SCR_DrawMouse();
 
     SCR_DrawFps();
+
+    SCR_DrawDebugString();
 
     trap_R_ClearColor();
 

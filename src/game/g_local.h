@@ -1292,6 +1292,7 @@ void G_ReadGame(qhandle_t handle);
 void G_WriteLevel(qhandle_t handle);
 void G_ReadLevel(qhandle_t handle);
 bool G_CanSave(bool autosave);
+void G_ShowEntityFields(edict_t *ent);
 
 //
 // g_target.c

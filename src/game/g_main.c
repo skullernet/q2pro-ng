@@ -56,6 +56,7 @@ vm_cvar_t g_showbboxes_range;
 vm_cvar_t g_showbboxes_links;
 vm_cvar_t g_showbboxes_solid;
 vm_cvar_t g_showbboxes_filter;
+vm_cvar_t g_showfields;
 
 vm_cvar_t flood_msgs;
 vm_cvar_t flood_persecond;
@@ -168,6 +169,7 @@ static const vm_cvar_reg_t g_cvars[] = {
     { &g_showbboxes_links, "g_showbboxes_links", "3", 0 },
     { &g_showbboxes_solid, "g_showbboxes_solid", "1", 0 },
     { &g_showbboxes_filter, "g_showbboxes_filter", "", 0 },
+    { &g_showfields, "g_showfields", "0", CVAR_CHEAT },
 
     // noset vars
     { &sv_dedicated, "dedicated", "0", CVAR_NOSET },
@@ -746,6 +748,11 @@ static void G_CheckCvars(void)
         level.gravity = sv_gravity.value;
         sv_gravity.modified = false;
     }
+
+    if (g_showfields.modified) {
+        G_ShowEntityFields(NULL);
+        g_showfields.modified = false;
+    }
 }
 
 static bool G_AnyDeadPlayersWithoutLives(void)
@@ -838,6 +845,9 @@ static void G_ShowLinksIn(edict_t *self)
 
 static void G_ShowBBoxes(void)
 {
+    if (sv_dedicated.integer)
+        return;
+
     edict_t *player = &g_edicts[0];
     if (!player->r.inuse)
         return;
@@ -874,6 +884,9 @@ static void G_ShowBBoxes(void)
         if (g_showbboxes_links.integer & 2)
             G_ShowLinksIn(sel);
     }
+
+    if (g_showfields.integer)
+        G_ShowEntityFields(sel);
 
     FOR_EACH_DEBUG_ENTITY(ent) {
         if (ent->debug_time == level.time)
@@ -1011,7 +1024,7 @@ qvm_exported void G_RunFrame(uint64_t framenum)
             M_ProcessPain(e);
     }
 
-    if (g_showbboxes.integer && !sv_dedicated.integer)
+    if (g_showbboxes.integer || g_showfields.integer)
         G_ShowBBoxes();
 
     // see if it is time to end a deathmatch
