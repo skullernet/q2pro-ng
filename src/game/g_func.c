@@ -503,6 +503,7 @@ edict_t *plat_spawn_inside_trigger(edict_t *ent)
     // middle trigger
     //
     trigger = G_Spawn();
+    trigger->classname = "plat_trigger";
     trigger->touch = Touch_Plat_Center;
     trigger->movetype = MOVETYPE_NONE;
     trigger->r.solid = SOLID_TRIGGER;
@@ -1343,6 +1344,7 @@ void THINK(Think_SpawnDoorTrigger)(edict_t *ent)
     box = Box3_Expand(box, Vec3(60, 60, 0));
 
     other = G_Spawn();
+    other->classname = "door_trigger";
     other->r.box = box;
     other->r.ownernum = ent->s.number;
     other->r.solid = SOLID_TRIGGER;

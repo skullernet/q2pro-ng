@@ -102,6 +102,7 @@ void monster_fire_dabeam(edict_t *self, int damage, bool secondary, void (*updat
     if (!beam) {
         beam = G_Spawn();
 
+        beam->classname = "dabeam";
         beam->movetype = MOVETYPE_NONE;
         beam->r.solid = SOLID_NOT;
         beam->s.renderfx |= RF_BEAM;

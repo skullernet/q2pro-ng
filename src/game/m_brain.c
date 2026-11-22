@@ -440,6 +440,7 @@ static void brain_tounge_attack(edict_t *self)
     G_StartSound(self, CHAN_WEAPON, sound_tentacles_retract, 1, ATTN_NORM);
 
     edict_t *te = G_Spawn();
+    te->classname = "brain_tongue";
     te->s.renderfx = RF_BEAM;
     te->s.modelindex = G_ModelIndex("models/monsters/parasite/segment/tris.md2");
     te->s.othernum = ENTITYNUM_NONE;

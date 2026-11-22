@@ -590,6 +590,7 @@ static void turret_wall_spawn(edict_t *turret)
     int      angle;
 
     ent = G_Spawn();
+    ent->classname = "turret_base";
     ent->s.origin = turret->s.origin;
     ent->s.angles = turret->s.angles;
 

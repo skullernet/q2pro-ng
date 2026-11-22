@@ -169,6 +169,7 @@ static void fire_zombie_gib(edict_t *self, vec3_t start, vec3_t aimdir, int dama
     AngleVectors(dir, NULL, &right, &up);
 
     gib = G_Spawn();
+    gib->classname = "zombie_gib";
     gib->s.origin = start;
     gib->velocity = Vec3_Scale(aimdir, speed);
     gib->velocity = Vec3_MA(gib->velocity, up_adjust * (level.gravity / 800.0f), up);

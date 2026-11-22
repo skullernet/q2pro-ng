@@ -1101,6 +1101,7 @@ static void medic_cable_attack(edict_t *self)
     edict_t *te = self->beam;
     if (!te) {
         self->beam = te = G_Spawn();
+        te->classname = "medic_cable";
         te->s.renderfx = RF_BEAM;
         te->s.modelindex = G_ModelIndex("models/monsters/parasite/segment/tris.md2");
         te->s.othernum = ENTITYNUM_NONE;

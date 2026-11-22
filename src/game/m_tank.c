@@ -1058,8 +1058,7 @@ void SP_monster_tank_stand(edict_t *self)
 {
     self->movetype = MOVETYPE_STEP;
     self->r.solid = SOLID_BBOX;
-    self->model = "models/monsters/tank/tris.md2";
-    self->s.modelindex = G_ModelIndex(self->model);
+    self->s.modelindex = G_ModelIndex("models/monsters/tank/tris.md2");
     self->s.frame = FRAME_stand01;
     self->s.skinnum = 2;
 

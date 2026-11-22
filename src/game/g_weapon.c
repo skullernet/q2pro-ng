@@ -282,6 +282,7 @@ void TOUCH(blaster_touch)(edict_t *self, edict_t *other, const trace_t *tr, bool
 edict_t *G_SpawnMissile(edict_t *self, vec3_t start, vec3_t dir, int speed)
 {
     edict_t *bolt = G_Spawn();
+    bolt->classname = "bolt";
     bolt->r.svflags = SVF_PROJECTILE;
     bolt->r.solid = SOLID_BBOX;
     bolt->r.ownernum = self->s.number;
@@ -307,6 +308,7 @@ void G_CheckMissileImpact(edict_t *self, edict_t *bolt)
 edict_t *G_SpawnLightning(edict_t *self)
 {
     edict_t *te = G_Spawn();
+    te->classname = "lightning";
     te->s.renderfx = RF_BEAM;
     te->s.modelindex = G_ModelIndex("models/proj/lightning/tris.md2");
     te->s.sound = G_EncodeSound(CHAN_AUTO, G_SoundIndex("weapons/tesla.wav"), 1, ATTN_NORM);
@@ -330,7 +332,6 @@ edict_t *fire_blaster(edict_t *self, vec3_t start, vec3_t dir, int damage, int s
     bolt->nextthink = level.time + Time_FromSec(2);
     bolt->think = G_FreeEdict;
     bolt->dmg = damage;
-    bolt->classname = "bolt";
     bolt->style = mod;
     trap_LinkEntity(bolt);
 
@@ -665,6 +666,7 @@ static void bfg_spawn_laser(edict_t *self)
         return;
 
     edict_t *laser = G_Spawn();
+    laser->classname = "bfg laser";
     laser->s.frame = 3;
     laser->s.renderfx = RF_BEAM_LIGHTNING;
     laser->movetype = MOVETYPE_NONE;

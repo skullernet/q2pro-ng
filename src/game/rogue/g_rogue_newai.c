@@ -1209,6 +1209,7 @@ void BossExplode(edict_t *self)
         return;
 
     edict_t *exploder = G_Spawn();
+    exploder->classname = "boss_explode";
     exploder->r.ownernum = self->s.number;
     exploder->count = self->spawn_count;
     exploder->style = self->s.modelindex;

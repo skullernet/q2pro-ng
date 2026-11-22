@@ -1172,6 +1172,7 @@ static void CTFGrappleDrawCable(edict_t *self)
     edict_t *te = self->beam;
     if (!te) {
         self->beam = te = G_Spawn();
+        te->classname = "grapple_cable";
         te->s.renderfx = RF_BEAM;
         te->s.modelindex = G_ModelIndex("models/ctf/segment/tris.md2");
         te->s.othernum = self->r.ownernum;

@@ -1041,6 +1041,7 @@ void fire_heatbeam(edict_t *self, int damage, int kick, void (*update_func)(edic
     edict_t *beam = self->beam;
     if (!beam) {
         self->beam = beam = G_Spawn();
+        beam->classname = "heatbeam";
         beam->s.renderfx = RF_BEAM;
         beam->s.modelindex = G_ModelIndex("models/proj/beam/tris.md2");
         beam->s.othernum = self->s.number;
@@ -1125,7 +1126,6 @@ void fire_blaster2(edict_t *self, vec3_t start, vec3_t dir, int damage, int spee
     bolt->think = G_FreeEdict;
     bolt->dmg = damage;
     bolt->dmg_radius = 128;
-    bolt->classname = "bolt";
     trap_LinkEntity(bolt);
 
     G_CheckMissileImpact(self, bolt);

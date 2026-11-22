@@ -1006,9 +1006,7 @@ void SP_misc_explobox(edict_t *self)
 
     self->r.solid = SOLID_BBOX;
     self->movetype = MOVETYPE_STEP;
-
-    self->model = "models/objects/barrels/tris.md2";
-    self->s.modelindex = G_ModelIndex(self->model);
+    self->s.modelindex = G_ModelIndex("models/objects/barrels/tris.md2");
     self->r.box = Box3_FromSize(16, 0, 40);
 
     if (!self->mass)
@@ -1191,8 +1189,7 @@ void SP_monster_commander_body(edict_t *self)
 {
     self->movetype = MOVETYPE_NONE;
     self->r.solid = SOLID_BBOX;
-    self->model = "models/monsters/commandr/tris.md2";
-    self->s.modelindex = G_ModelIndex(self->model);
+    self->s.modelindex = G_ModelIndex("models/monsters/commandr/tris.md2");
     self->r.box = Box3_FromSize(32, 0, 48);
     self->use = commander_body_use;
     self->takedamage = true;
@@ -1839,6 +1836,7 @@ void SP_misc_teleporter(edict_t *ent)
         return;
 
     trig = G_Spawn();
+    trig->classname = "teleporter_trigger";
     trig->touch = teleporter_touch;
     trig->r.solid = SOLID_TRIGGER;
     trig->target = ent->target;

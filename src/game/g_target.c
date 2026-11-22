@@ -1210,6 +1210,7 @@ void USE(use_target_camera)(edict_t *self, edict_t *other, edict_t *activator)
     // spawn fake player dummy where we were
     if (activator->client) {
         edict_t *dummy = self->enemy = G_Spawn();
+        dummy->classname = "camera_dummy";
         dummy->r.ownernum = activator->s.number;
         dummy->clipmask = activator->clipmask;
         dummy->s.origin = activator->s.origin;

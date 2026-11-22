@@ -576,6 +576,7 @@ static void fire_proboscis(edict_t *self, vec3_t start, vec3_t dir, float speed)
     self->proboscus = tip;
 
     edict_t *segment = G_Spawn();
+    segment->classname = "parasite_segment";
     segment->s.modelindex = G_ModelIndex("models/monsters/parasite/segment/tris.md2");
     segment->s.othernum = ENTITYNUM_NONE;
     segment->s.renderfx = RF_BEAM;

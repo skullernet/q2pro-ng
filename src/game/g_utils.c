@@ -669,6 +669,7 @@ edict_t *G_TempEntity(vec3_t origin, entity_event_t event, uint32_t param)
     edict_t *ent;
 
     ent = G_Spawn();
+    ent->classname = "temp_entity";
     ent->s.origin = G_SnapVector(origin);
     ent->nextthink = level.time + EVENT_TIME;
     ent->think = G_FreeEdict;
@@ -684,6 +685,7 @@ edict_t *G_SpawnTrail(vec3_t start, vec3_t end, entity_event_t event)
     edict_t *ent;
 
     ent = G_Spawn();
+    ent->classname = "temp_entity";
     ent->s.renderfx = RF_BEAM;
     ent->s.old_origin = G_SnapVector(start);
     ent->s.origin = G_SnapVector(end);
