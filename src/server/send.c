@@ -205,8 +205,10 @@ void SV_ClientAddMessage(client_t *client, message_flags_t flags)
     }
 
     buf = (flags & MSG_RELIABLE) ? &client->netchan.message : &client->datagram;
-
-    if ((flags & MSG_COMPRESS) && (len = compress_message(client)) && len < msg_write.cursize) {
+    if (!buf->data) {
+        SV_DPrintf(1, "Dumped %sreliable message to disconnected client %jd\n",
+                   (flags & MSG_RELIABLE) ? "" : "un", client - svs.client_pool);
+    } else if ((flags & MSG_COMPRESS) && (len = compress_message(client)) && len < msg_write.cursize) {
         SZ_Write(buf, get_compressed_data(), len);
         SV_DPrintf(1, "Compressed %sreliable message to %s: %u into %d\n",
                    (flags & MSG_RELIABLE) ? "" : "un", client->name, msg_write.cursize, len);

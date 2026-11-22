@@ -28,22 +28,17 @@ const game_export_t     *ge;
 static void PF_ClientMessage(edict_t *ent, bool reliable)
 {
     message_flags_t flags = reliable ? MSG_RELIABLE : MSG_NONE;
-    client_t *client;
 
     if (ent) {
         unsigned clientnum = SV_NumForEdict(ent);
         Q_assert_soft(clientnum < svs.maxclients);
-
-        client = svs.client_pool + clientnum;
-        Q_assert_soft(client->state);
-
-        SV_ClientAddMessage(client, flags | MSG_CLEAR);
-        return;
+        SV_ClientAddMessage(&svs.client_pool[clientnum], flags);
+    } else {
+        client_t *client;
+        FOR_EACH_CLIENT(client)
+            if (client->state == cs_spawned)
+                SV_ClientAddMessage(client, flags);
     }
-
-    FOR_EACH_CLIENT(client)
-        if (client->state == cs_spawned)
-            SV_ClientAddMessage(client, flags);
 
     SZ_Clear(&msg_write);
 }
