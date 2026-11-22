@@ -1438,13 +1438,11 @@ static void Cmd_ShowMonsters_f(edict_t *ent, cmdflags_t flags)
 {
     int monsters = 0;
 
-    trap_R_ClearDebugLines();
-
     FOR_EACH_ENTITY(e) {
         if (!(e->r.svflags & SVF_MONSTER) || (e->monsterinfo.aiflags & AI_DO_NOT_COUNT) || e->deadflag)
             continue;
 
-        trap_R_AddDebugBounds(e->r.absbox, (e->r.svflags & SVF_NOCLIENT) ? U32_BLUE : U32_RED, Time_FromSec(10), false);
+        e->debug_time = level.time + Time_FromSec(10);
         monsters++;
     }
 
@@ -1457,7 +1455,6 @@ static void Cmd_ShowSecrets_f(edict_t *self, cmdflags_t flags)
     int secrets = 0;
     bool found;
 
-    trap_R_ClearDebugLines();
     ent = NULL;
     while ((ent = G_Find(ent, FOFS(classname), "target_secret"))) {
         if (!ent->targetname)
@@ -1466,7 +1463,7 @@ static void Cmd_ShowSecrets_f(edict_t *self, cmdflags_t flags)
         other = NULL;
         found = false;
         while ((other = G_Find(other, FOFS(target), ent->targetname))) {
-            trap_R_AddDebugBounds(other->r.absbox, U32_RED, Time_FromSec(10), false);
+            other->debug_time = level.time + Time_FromSec(10);
             found = true;
         }
 

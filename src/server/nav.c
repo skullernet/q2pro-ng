@@ -801,13 +801,6 @@ static vec3_t Nav_GetNodeTraceOrigin(const nav_node_t *node)
 
 #if NAV_DEBUG
 
-#define A_RED       MakeColor(255,   0,   0, alpha)
-#define A_GREEN     MakeColor(  0, 255,   0, alpha)
-#define A_BLUE      MakeColor(  0,   0, 255, alpha)
-#define A_YELLOW    MakeColor(255, 255,   0, alpha)
-#define A_CYAN      MakeColor(  0, 255, 255, alpha)
-#define A_WHITE     MakeColor(255, 255, 255, alpha)
-
 static void Nav_DrawLink(const nav_node_t *node, const nav_link_t *link, int alpha)
 {
     const nav_link_t *other_link = Nav_GetLink(link->target, node);
@@ -903,11 +896,10 @@ static const char *const nodeflags[] = {
 static void Nav_DrawNode(const nav_node_t *node)
 {
     float dist = Vec3_Distance(node->origin, svs.edicts[0].s.origin);
+    int alpha = (1.0f - Q_smoothstep(32, nav_debug_range->value, dist)) * 255;
 
-    if (dist > nav_debug_range->value)
+    if (!alpha)
         return;
-
-    int alpha = Q_clip_uint8((1.0f - ((dist - 32) / (nav_debug_range->value - 32))) * 255);
 
     R_AddDebugCircle(node->origin, node->radius, A_CYAN, sv.frametime, true);
 
@@ -959,24 +951,6 @@ static void Nav_Debug(void)
 }
 
 #endif
-
-static bool Box3_IntersectsLine(box3_t box, vec3_t start, vec3_t end)
-{
-    float enter = 0.0f;
-    float leave = 1.0f;
-
-    for (int i = 0; i < 3; i++) {
-        float rd = 1.0f / (end.xyz[i] - start.xyz[i]);
-        float t0 = (box.mins.xyz[i] - start.xyz[i]) * rd;
-        float t1 = (box.maxs.xyz[i] - start.xyz[i]) * rd;
-        float tmin = min(t0, t1);
-        float tmax = max(t0, t1);
-        enter = max(enter, tmin);
-        leave = min(leave, tmax);
-    }
-
-    return enter < leave;
-}
 
 static void Nav_UpdateConditionalNode(nav_node_t *node)
 {

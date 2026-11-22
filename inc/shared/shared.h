@@ -980,6 +980,31 @@ static inline box3_t Box3_Move(box3_t box, vec3_t p1, vec3_t p2)
     return box;
 }
 
+static inline bool Box3_IntersectsLineEx(box3_t box, vec3_t start, vec3_t rd, float *frac)
+{
+    float enter = 0.0f;
+    float leave = 1.0f;
+
+    for (int i = 0; i < 3; i++) {
+        float t0 = (box.mins.xyz[i] - start.xyz[i]) * rd.xyz[i];
+        float t1 = (box.maxs.xyz[i] - start.xyz[i]) * rd.xyz[i];
+        float tmin = min(t0, t1);
+        float tmax = max(t0, t1);
+        enter = max(enter, tmin);
+        leave = min(leave, tmax);
+    }
+
+    if (frac)
+        *frac = enter;
+
+    return enter < leave;
+}
+
+static inline bool Box3_IntersectsLine(box3_t box, vec3_t start, vec3_t end)
+{
+    return Box3_IntersectsLineEx(box, start, Vec3_Reciprocal(Vec3_Sub(end, start)), NULL);
+}
+
 //=============================================
 
 static inline axis3_t Axis3_FromAngles(vec3_t angles)
@@ -1409,6 +1434,16 @@ static inline int64_t SignExtend64(uint64_t v, int bits)
 #define U32_CYAN    MakeColor(  0, 255, 255, 255)
 #define U32_MAGENTA MakeColor(255,   0, 255, 255)
 #define U32_WHITE   MakeColor(255, 255, 255, 255)
+
+#define A_BLACK     MakeColor(  0,   0,   0, alpha)
+#define A_RED       MakeColor(255,   0,   0, alpha)
+#define A_GREEN     MakeColor(  0, 255,   0, alpha)
+#define A_YELLOW    MakeColor(255, 255,   0, alpha)
+#define A_ORANGE    MakeColor(255, 165,   0, alpha)
+#define A_BLUE      MakeColor(  0,   0, 255, alpha)
+#define A_CYAN      MakeColor(  0, 255, 255, alpha)
+#define A_MAGENTA   MakeColor(255,   0, 255, alpha)
+#define A_WHITE     MakeColor(255, 255, 255, alpha)
 
 //=============================================
 

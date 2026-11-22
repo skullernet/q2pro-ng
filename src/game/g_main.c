@@ -51,6 +51,12 @@ vm_cvar_t sv_maxclients;
 vm_cvar_t g_debug_monster_paths;
 vm_cvar_t g_debug_poi;
 
+vm_cvar_t g_showbboxes;
+vm_cvar_t g_showbboxes_range;
+vm_cvar_t g_showbboxes_links;
+vm_cvar_t g_showbboxes_solid;
+vm_cvar_t g_showbboxes_filter;
+
 vm_cvar_t flood_msgs;
 vm_cvar_t flood_persecond;
 vm_cvar_t flood_waitdelay;
@@ -157,6 +163,11 @@ static const vm_cvar_reg_t g_cvars[] = {
 
     { &g_debug_monster_paths, "g_debug_monster_paths", "0", 0 },
     { &g_debug_poi, "g_debug_poi", "0", 0 },
+    { &g_showbboxes, "g_showbboxes", "0", CVAR_CHEAT },
+    { &g_showbboxes_range, "g_showbboxes_range", "512", 0 },
+    { &g_showbboxes_links, "g_showbboxes_links", "3", 0 },
+    { &g_showbboxes_solid, "g_showbboxes_solid", "1", 0 },
+    { &g_showbboxes_filter, "g_showbboxes_filter", "", 0 },
 
     // noset vars
     { &sv_dedicated, "dedicated", "0", CVAR_NOSET },
@@ -747,6 +758,144 @@ static bool G_AnyDeadPlayersWithoutLives(void)
     return false;
 }
 
+static box3_t G_DebugBox(edict_t *ent)
+{
+    box3_t box = ent->r.box;
+
+    if (Box3_IsPoint(box))
+        box = Box3_FromRadius(8);
+
+    return Box3_Translate(box, ent->s.origin);
+}
+
+static void G_DrawEntityBox(edict_t *ent, int alpha)
+{
+    uint32_t color = (ent->r.solid == SOLID_NOT) ? A_GREEN :
+        (ent->r.solid == SOLID_TRIGGER) ? A_BLUE : A_RED;
+    trap_R_AddDebugBounds(G_DebugBox(ent), color, FRAME_TIME, false);
+}
+
+static void G_DrawEntity(edict_t *ent, int alpha)
+{
+    if (ent->debug_time == level.time)
+        return;
+    trap_R_AddDebugText(G_EntityCenter(ent), va("%d %s", ent->s.number, ent->classname), 4.0f, A_WHITE, FRAME_TIME, false);
+    G_DrawEntityBox(ent, alpha);
+    ent->debug_time = level.time;
+}
+
+static const int offsets[] = {
+    FOFS(target),
+    FOFS(pathtarget),
+    FOFS(deathtarget),
+    FOFS(itemtarget),
+    FOFS(healthtarget),
+    FOFS(combattarget),
+    FOFS(killtarget),
+};
+
+static void G_ShowLinksOut(edict_t *self)
+{
+    int j;
+    for (j = 0; j < q_countof(offsets); j++) {
+        char *s = *(char **)((byte *)self + offsets[j]);
+        if (s)
+            break;
+    }
+    if (j == q_countof(offsets))
+        return;
+
+    FOR_EACH_ENTITY(ent) {
+        if (!ent->targetname)
+            continue;
+        for (j = 0; j < q_countof(offsets); j++) {
+            char *s = *(char **)((byte *)self + offsets[j]);
+            if (s && !Q_stricmp(s, ent->targetname)) {
+                trap_R_AddDebugArrow(G_EntityCenter(self), G_EntityCenter(ent), 4.0f, U32_YELLOW, U32_YELLOW, FRAME_TIME, false);
+                G_DrawEntity(ent, 255);
+            }
+        }
+    }
+}
+
+static void G_ShowLinksIn(edict_t *self)
+{
+    if (!self->targetname)
+        return;
+    FOR_EACH_ENTITY(ent) {
+        for (int j = 0; j < q_countof(offsets); j++) {
+            char *s = *(char **)((byte *)ent + offsets[j]);
+            if (s && !Q_stricmp(s, self->targetname)) {
+                trap_R_AddDebugArrow(G_EntityCenter(ent), G_EntityCenter(self), 4.0f, U32_CYAN, U32_CYAN, FRAME_TIME, false);
+                G_DrawEntity(ent, 255);
+            }
+        }
+    }
+}
+
+#define FOR_EACH_DEBUG_ENTITY(ent) \
+    for (edict_t *ent = &g_edicts[1]; ent < &g_edicts[level.num_edicts]; ent++) if (ent->r.inuse)
+
+static void G_ShowBBoxes(void)
+{
+    edict_t *player = &g_edicts[0];
+    if (!player->r.inuse)
+        return;
+
+    vec3_t start = player->s.origin;
+    start.z += player->viewheight;
+    vec3_t end = Vec3_MA(start, g_showbboxes_range.value - 32, player->client->v_forward);
+
+    float best = 1;
+    edict_t *sel = NULL;
+    vec3_t rd = Vec3_Reciprocal(Vec3_Sub(end, start));
+
+    FOR_EACH_DEBUG_ENTITY(ent) {
+        if (ent->r.solid < g_showbboxes_solid.integer)
+            continue;
+        if (!strstr(ent->classname, g_showbboxes_filter.string))
+            continue;
+
+        float frac;
+        if (Box3_IntersectsLineEx(G_DebugBox(ent), start, rd, &frac)) {
+            if (frac > 0 && frac < best) {
+                sel = ent;
+                best = frac;
+            }
+        }
+    }
+
+    if (sel) {
+        G_DrawEntity(sel, 255);
+
+        if (g_showbboxes_links.integer & 1)
+            G_ShowLinksOut(sel);
+
+        if (g_showbboxes_links.integer & 2)
+            G_ShowLinksIn(sel);
+    }
+
+    FOR_EACH_DEBUG_ENTITY(ent) {
+        if (ent->debug_time == level.time)
+            continue;
+        if (ent->r.solid < g_showbboxes_solid.integer)
+            continue;
+        if (!strstr(ent->classname, g_showbboxes_filter.string))
+            continue;
+
+        float dist = Vec3_Distance(Box3_ClampPoint(G_DebugBox(ent), start), start);
+        int alpha = (1.0f - Q_smoothstep(32, g_showbboxes_range.value, dist)) * 255;
+
+        if (!alpha)
+            continue;
+
+        if (g_showbboxes.integer > 1)
+            G_DrawEntity(ent, alpha);
+        else
+            G_DrawEntityBox(ent, alpha);
+    }
+}
+
 /*
 ================
 G_RunFrame
@@ -851,6 +1000,9 @@ qvm_exported void G_RunFrame(uint64_t framenum)
         }
 
         G_RunEntity(ent);
+
+        if (ent->debug_time > level.time)
+            G_DrawEntityBox(ent, 255);
     }
 
     // [Paril-KEX] run monster pains now
@@ -858,6 +1010,9 @@ qvm_exported void G_RunFrame(uint64_t framenum)
         if (e->r.svflags & SVF_MONSTER)
             M_ProcessPain(e);
     }
+
+    if (g_showbboxes.integer && !sv_dedicated.integer)
+        G_ShowBBoxes();
 
     // see if it is time to end a deathmatch
     CheckDMRules();
