@@ -834,12 +834,12 @@ static void write_float(const char *name, float v)
 
 static void write_vec3(const char *name, vec3_t v)
 {
-    write_str("%*s %.6g %.6g %.6g\n", indent(name), v.x, v.y, v.z);
+    write_str("%*s \"%.6g %.6g %.6g\"\n", indent(name), v.x, v.y, v.z);
 }
 
 static void write_vec4(const char *name, vec4_t v)
 {
-    write_str("%*s %.6g %.6g %.6g %.6g\n", indent(name), v.x, v.y, v.z, v.w);
+    write_str("%*s \"%.6g %.6g %.6g %.6g\"\n", indent(name), v.x, v.y, v.z, v.w);
 }
 
 static void write_string(const char *name, const char *s)
@@ -1071,6 +1071,8 @@ static const char *read_line(void)
         trap_FS_ErrorString(ret, buf, sizeof(buf));
         G_Error("error reading input file: %s", buf);
     }
+    if (ret == 0)
+        G_Error("unexpected end of file");
     line.ptr = line.data;
     line.number++;
     return line.ptr;
@@ -1279,20 +1281,22 @@ static float parse_float(void)
 
 static vec3_t parse_vec3(void)
 {
+    const char *s = parse();
     vec3_t v;
-    v.x = parse_float();
-    v.y = parse_float();
-    v.z = parse_float();
+    v.x = Q_atof(COM_Parse(&s));
+    v.y = Q_atof(COM_Parse(&s));
+    v.z = Q_atof(COM_Parse(&s));
     return v;
 }
 
 static vec4_t parse_vec4(void)
 {
+    const char *s = parse();
     vec4_t v;
-    v.x = parse_float();
-    v.y = parse_float();
-    v.z = parse_float();
-    v.w = parse_float();
+    v.x = Q_atof(COM_Parse(&s));
+    v.y = Q_atof(COM_Parse(&s));
+    v.z = Q_atof(COM_Parse(&s));
+    v.w = Q_atof(COM_Parse(&s));
     return v;
 }
 
