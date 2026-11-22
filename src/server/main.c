@@ -1535,8 +1535,14 @@ gtime_t SV_Frame(gtime_t delta, gtime_t delta_s)
     // move autonomous things around if enough time has passed
     sv.frameresidual += delta_s;
 
+    // interpolate server time for client debug drawing
+    com_serverTime += delta_s;
+
     while (sv.frameresidual >= sv.frametime) {
         if (svs.initialized) {
+            // set server time for debug drawing
+            com_serverTime = sv.framenum * sv.frametime;
+
             // check timeouts
             SV_CheckTimeouts();
 
@@ -1892,8 +1898,6 @@ void SV_Shutdown(const char *finalmsg, error_type_t type)
         return;
     }
     recursive = true;
-
-    R_ClearDebugLines();    // for local system
 
     SV_FinalMessage(finalmsg, type);
     SV_MasterShutdown();

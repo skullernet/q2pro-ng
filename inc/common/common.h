@@ -181,6 +181,7 @@ extern unsigned     com_framenum;
 extern gtime_t      com_eventTime; // system time of the last event
 extern gtime_t      com_localTime; // time since Q2 startup
 extern gtime_t      com_localTime2; // time since Q2 startup, doesn't run if paused, affected by timescale
+extern gtime_t      com_serverTime; // server time, for debug drawing
 extern bool         com_initialized;
 extern time_t       com_startTime;
 

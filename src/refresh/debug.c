@@ -71,7 +71,7 @@ void R_AddDebugLine(vec3_t start, vec3_t end, uint32_t color, gtime_t time, bool
         } else {
             debug_line_t *next;
             LIST_FOR_EACH_SAFE(l, next, &debug_lines_active, entry) {
-                if (l->time <= com_localTime2) {
+                if (l->time <= com_serverTime) {
                     List_Remove(&l->entry);
                     List_Insert(&debug_lines_free, &l->entry);
                 }
@@ -91,7 +91,7 @@ void R_AddDebugLine(vec3_t start, vec3_t end, uint32_t color, gtime_t time, bool
     l->start = start;
     l->end = end;
     l->color.u32 = color;
-    if (q_ckd_add(&l->time, com_localTime2, time))
+    if (q_ckd_add(&l->time, com_serverTime, time))
         l->time = INT64_MAX;
     l->bits = GLS_COLOR_ENABLE | GLS_DEPTHMASK_FALSE | GLS_BLEND_BLEND;
     if (!depth_test)
@@ -321,7 +321,7 @@ static void R_AddDebugTextInternal(vec3_t origin, vec3_t angles, const char *tex
         } else {
             debug_text_t *next;
             LIST_FOR_EACH_SAFE(t, next, &debug_texts_active, entry) {
-                if (t->time <= com_localTime2) {
+                if (t->time <= com_serverTime) {
                     List_Remove(&t->entry);
                     List_Insert(&debug_texts_free, &t->entry);
                 }
@@ -342,7 +342,7 @@ static void R_AddDebugTextInternal(vec3_t origin, vec3_t angles, const char *tex
     t->angles = angles;
     t->size = size;
     t->color.u32 = color;
-    if (q_ckd_add(&t->time, com_localTime2, time))
+    if (q_ckd_add(&t->time, com_serverTime, time))
         t->time = INT64_MAX;
     t->bits = GLS_COLOR_ENABLE | GLS_DEPTHMASK_FALSE | GLS_BLEND_BLEND;
     if (!depth_test)
@@ -410,7 +410,7 @@ static void GL_DrawDebugLines(void)
     dst_vert = tess.vertices3DNoTex;
     numverts = 0;
     LIST_FOR_EACH_SAFE(l, next, &debug_lines_active, entry) {
-        if (l->time <= com_localTime2) { // expired
+        if (l->time <= com_serverTime) { // expired
             List_Remove(&l->entry);
             List_Insert(&debug_lines_free, &l->entry);
             continue;
@@ -546,7 +546,7 @@ static void GL_DrawDebugTexts(void)
         vec3_t right, down, pos;
         const char *s, *p;
 
-        if (text->time <= com_localTime2) { // expired
+        if (text->time <= com_serverTime) { // expired
             List_Remove(&text->entry);
             List_Insert(&debug_texts_free, &text->entry);
             continue;

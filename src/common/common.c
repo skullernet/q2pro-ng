@@ -118,6 +118,7 @@ unsigned    com_framenum;
 gtime_t     com_eventTime;
 gtime_t     com_localTime;
 gtime_t     com_localTime2;
+gtime_t     com_serverTime;
 bool        com_initialized;
 time_t      com_startTime;
 

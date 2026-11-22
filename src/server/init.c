@@ -85,6 +85,9 @@ SV_FreeLevel
 */
 void SV_FreeLevel(void)
 {
+    R_ClearDebugLines();    // for local system
+    com_serverTime = 0;
+
     for (int i = 0; i < MAX_CONFIGSTRINGS; i++)
         Z_Free(sv.configstrings[i]);
     for (int i = 0; i < MAX_EDICTS; i++)
@@ -109,8 +112,7 @@ void SV_SpawnServer(const mapcmd_t *cmd)
     int         i;
     client_t    *client;
 
-    SCR_BeginLoadingPlaque();           // for local system
-    R_ClearDebugLines();
+    SCR_BeginLoadingPlaque();   // for local system
 
     Com_Printf("------- Server Initialization -------\n");
     Com_Printf("SpawnServer: %s\n", cmd->server);
