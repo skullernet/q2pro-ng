@@ -110,31 +110,27 @@ static void CG_AddViewWeapon(void)
     gun.origin = Vec3_MA(gun.origin, cg_gun_x.value, cg.v_right);
     gun.origin = Vec3_MA(gun.origin, cg_gun_z.value, cg.v_up);
 
-    gun.frame = ps->gunframe;
-    if (gun.frame == 0) {
-        gun.oldframe = 0;   // just changed weapons, don't lerp from old
-    } else {
-        // run alias model animation
-        if (cg.weapon.prev_frame != ps->gunframe) {
-            gtime_t delta = cg.time - cg.weapon.anim_start;
-            gtime_t frametime = BASE_FRAMETIME >> ps->gunrate;
-            float frac;
+    // run weapon model animation
+    if (cg.weapon.prev_frame != ps->gunframe) {
+        gtime_t delta = cg.time - cg.weapon.anim_start;
+        gtime_t frametime = BASE_FRAMETIME >> ps->gunrate;
+        float frac;
 
-            if (delta > frametime) {
-                cg.weapon.prev_frame = ps->gunframe;
-                frac = 1;
-            } else if (delta > 0) {
-                frac = (float)delta / frametime;
-            } else {
-                frac = 0;
-            }
-
-            gun.oldframe = cg.weapon.prev_frame;
-            gun.backlerp = 1.0f - frac;
+        if (delta > frametime) {
+            cg.weapon.prev_frame = ps->gunframe;
+            frac = 1;
+        } else if (delta > 0) {
+            frac = (float)delta / frametime;
         } else {
-            gun.oldframe = ps->gunframe;
+            frac = 0;
         }
+
+        gun.oldframe = cg.weapon.prev_frame;
+        gun.backlerp = 1.0f - frac;
+    } else {
+        gun.oldframe = ps->gunframe;
     }
+    gun.frame = ps->gunframe;
 
     gun.flags = RF_MINLIGHT | RF_DEPTHHACK | RF_WEAPONMODEL;
     gun.alpha = Q_clipf(cg_gunalpha.value, 0.1f, 1.0f);

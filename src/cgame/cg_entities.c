@@ -269,7 +269,11 @@ static void CG_DeltaPlayerstate(void)
         }
     }
 
-    if (ps->gunframe != ops->gunframe) {
+    if (ps->gunindex != ops->gunindex) {
+        // just changed weapons, don't lerp from old
+        cg.weapon.prev_frame = ps->gunframe;
+    } else if (ps->gunframe != ops->gunframe) {
+        // start weapon model animation
         cg.weapon.prev_frame = ops->gunframe;
         cg.weapon.anim_start = cg.oldframe->servertime;
     }
