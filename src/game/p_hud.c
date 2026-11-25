@@ -25,6 +25,7 @@ void MoveClientToIntermission(edict_t *ent)
     ent->client->ps.pm_type = PM_FREEZE;
     ent->client->ps.gunindex = 0;
     ent->client->ps.gunskin = 0;
+    ent->client->ps.fov = 90;
     ent->client->ps.screen_blend.a = 0;
     ent->client->ps.damage_blend.a = 0;
     ent->client->ps.rdflags &= RDF_TELEPORT_BIT;
@@ -46,6 +47,7 @@ void MoveClientToIntermission(edict_t *ent)
 
     ent->client->showhelp = false;
     ent->client->showscores = false;
+    ent->client->chase_target = NULL;
 
     // RAFAEL
     ent->client->quadfire_time = 0;

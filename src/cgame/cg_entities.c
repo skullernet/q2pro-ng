@@ -269,6 +269,12 @@ static void CG_DeltaPlayerstate(void)
         }
     }
 
+    // check for zooming
+    if (ps->fov != ops->fov) {
+        cg.fov_time = cg.oldframe->servertime + FOV_TIME;
+        cg.fov_factor = (float)(ps->fov - ops->fov) / FOV_TIME;
+    }
+
     if (ps->gunindex != ops->gunindex) {
         // just changed weapons, don't lerp from old
         cg.weapon.prev_frame = ps->gunframe;
@@ -311,9 +317,15 @@ void CG_DeltaFrame(void)
     }
 
     if (cgs.demoplayback) {
+        player_state_t *ps = &cg.frame->ps;
+
         // this delta has nothing to do with local viewangles,
         // clear it to avoid interfering with demo freelook hack
-        cg.frame->ps.delta_angles = vec3_origin;
+        ps->delta_angles = vec3_origin;
+
+        // override demo fov, unless zooming in
+        if (ps->fov >= 90)
+            ps->fov = Q_clip(info_fov.integer, 1, MAX_FOV);
     }
 
     CG_DeltaPlayerstate();
@@ -397,7 +409,7 @@ static void CG_DrawBeam(const cg_entity_t *cent, vec3_t start, vec3_t end)
 
             // adjust offset for gun fov
             if (cg_gunfov.value > 0) {
-                float fov_x = Q_clipf(cg_gunfov.value, 30, 160);
+                float fov_x = Q_clipf(cg_gunfov.value, 30, MAX_FOV);
                 float fov_y = V_CalcFov(fov_x, 4, 3);
 
                 offset.x *= tanf(cg.fov_x * (M_PIf / 360)) / tanf(fov_x * (M_PIf / 360));

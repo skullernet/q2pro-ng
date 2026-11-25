@@ -1951,6 +1951,7 @@ typedef struct {
     handedness_t  hand;
     auto_switch_t autoswitch;
     int           autoshield; // see AUTO_SHIELD_*
+    int           fov;
 
     bool connected, spawned; // a loadgame will leave valid entities that
                              // just don't have a connection yet

@@ -147,7 +147,7 @@ static void CG_AddViewWeapon(void)
     if (cg_gunfov.value > 0) {
         float fov_x, fov_y;
 
-        fov_x = Q_clipf(cg_gunfov.value, 30, 160);
+        fov_x = Q_clipf(cg_gunfov.value, 30, MAX_FOV);
         if (cg_adjustfov.integer) {
             fov_y = V_CalcFov(fov_x, 4, 3);
             fov_x = V_CalcFov(fov_y, scr_vrect.height, scr_vrect.width);
@@ -420,20 +420,6 @@ static void CG_FinishViewValues(void)
         CG_SetupFirstPersonView();
 }
 
-static float CG_LerpFov(float ofov, float nfov, float lerp)
-{
-    if (cgs.demoplayback) {
-        int fov = Q_clip(info_fov.integer, 1, 160);
-
-        if (ofov >= 90)
-            ofov = fov;
-        if (nfov >= 90)
-            nfov = fov;
-    }
-
-    return ofov + lerp * (nfov - ofov);
-}
-
 static void CG_ScreenEffects(void)
 {
     // add for contents
@@ -644,8 +630,10 @@ static void CG_CalcViewValues(void)
     else
         cg.refdef.heightfog = BG_LerpHeightFog(ops->heightfog, ps->heightfog, lerp);
 
-    // interpolate field of view
-    cg.fov_x = CG_LerpFov(ops->fov, ps->fov, lerp);
+    // set field of view
+    cg.fov_x = ps->fov;
+    if (cg.fov_time > cg.time)
+        cg.fov_x -= (cg.fov_time - cg.time) * cg.fov_factor;
     cg.fov_y = V_CalcFov(cg.fov_x, 4, 3);
 
     AngleVectors(cg.refdef.viewangles, &cg.v_forward, &cg.v_right, &cg.v_up);

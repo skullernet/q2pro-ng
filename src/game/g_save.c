@@ -566,6 +566,7 @@ static const save_field_t client_persistent_t_fields[] = {
     F(hand),
     F(autoswitch),
     F(autoshield),
+    F(fov),
 
     F(health),
     F(max_health),

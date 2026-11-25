@@ -63,4 +63,8 @@ Non-exhaustive list of technical changes/fixes from KEX Quake II:
 * Player state has additional array for 10-bit unsigned ammo counters.
 * Fog parameters are part of player state.
 * Both weapon and powerup wheels can be shown at the same time.
-* Proper in-eyes chasecam.
+* Proper in-eyes chasecam with hit markers, damage indicators, stair stepping
+  and viewheight interpolation working.
+* Stair stepping and viewheight interpolation works in demos too.
+* FOV changes are interpolated at 10 FPS like in vanilla. Local FOV is
+  preferred for demos and chasecam.

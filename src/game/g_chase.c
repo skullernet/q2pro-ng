@@ -23,6 +23,10 @@ void G_UpdateChaseCam(edict_t *ent)
     // copy playerstate, inluding clientnum
     ent->client->ps = targ->client->ps;
 
+    // override target fov, unless zooming in
+    if (ent->client->ps.fov >= 90)
+        ent->client->ps.fov = ent->client->pers.fov;
+
     ent->client->ps.pm_type = PM_FREEZE;
     ent->client->ps.pm_flags |= PMF_NO_PREDICTION;
 
@@ -49,6 +53,7 @@ void G_StopChaseCam(edict_t *ent)
     ent->client->ps.clientnum = ent->s.number;
     ent->client->ps.gunindex = 0;
     ent->client->ps.gunskin = 0;
+    ent->client->ps.fov = ent->client->pers.fov;
     ent->client->ps.viewheight = ent->viewheight = PLAYER_VIEWHEIGHT;
     ent->client->ps.velocity = ent->velocity = vec3_origin;
     P_SetClientAngles(ent->client, ent->client->ps.viewangles);

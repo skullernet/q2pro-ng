@@ -67,6 +67,7 @@ extern cg_entity_t  cg_entities[MAX_EDICTS];
 #define KICK_TIME       Time_FromMsec(100)
 #define DUCK_TIME       Time_FromMsec(100)
 #define STEP_TIME       Time_FromMsec(100)
+#define FOV_TIME        Time_FromMsec(100)
 #define QUAKE_TIME      Time_FromMsec(1000)
 #define FLASH_TIME      Time_FromMsec(400)
 #define MUZZLE_TIME     Time_FromMsec(50)
@@ -169,6 +170,9 @@ typedef struct {
 
     gtime_t     duck_time;
     float       duck_factor;
+
+    gtime_t     fov_time;
+    float       fov_factor;
 
     float       bob_factor;
 

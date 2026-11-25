@@ -610,7 +610,7 @@ static void ClientUserinfoChanged(edict_t *ent, char *userinfo)
 
     // fov
     val = Info_ValueForKey(userinfo, "fov");
-    ent->client->ps.fov = Q_clip(Q_atoi(val), 1, 160);
+    ent->client->pers.fov = Q_clip(Q_atoi(val), 1, MAX_FOV);
 
     // handedness
     val = Info_ValueForKey(userinfo, "hand");
@@ -1628,6 +1628,7 @@ void PutClientInServer(edict_t *ent)
         client->awaiting_respawn = true;
         client->ps.pm_type = PM_FREEZE;
         client->ps.rdflags = RDF_NONE;
+        client->ps.fov = 90;
         client->wanted_fog = client->ps.fog = world->fog;
         client->wanted_heightfog = client->ps.heightfog = world->heightfog;
         ent->deadflag = false;
@@ -1736,9 +1737,7 @@ void PutClientInServer(edict_t *ent)
     client->ps.clientnum = index;
     client->ps.viewheight = ent->viewheight;
     client->ps.rdflags = rdflags & RDF_TELEPORT_BIT;
-
-    char *val = Info_ValueForKey(ent->client->pers.userinfo, "fov");
-    ent->client->ps.fov = Q_clip(Q_atoi(val), 1, 160);
+    client->ps.fov = client->pers.fov;
 
     if (!G_ShouldPlayersCollide(false))
         ent->clipmask &= ~CONTENTS_PLAYER;

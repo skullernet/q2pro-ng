@@ -31,6 +31,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define PLAYER_VIEWHEIGHT   22
 
+#define MAX_FOV     160
+
 #define INFINITE_AMMO   MASK(AMMO_BITS)
 
 #define DAMAGE_INDICATOR_HEALTH BIT(7)
