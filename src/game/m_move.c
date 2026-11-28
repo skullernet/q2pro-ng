@@ -419,11 +419,14 @@ static bool SV_alternate_flystep(edict_t *ent)
 }
 
 // flying monsters don't step up
-static bool SV_flystep(edict_t *ent, vec3_t move, bool relink, edict_t *current_bad)
+static bool SV_flystep(edict_t *ent, vec3_t move, bool relink, bool check, edict_t *current_bad)
 {
-    if (ent->monsterinfo.aiflags & AI_ALTERNATE_FLY)
+    if (ent->monsterinfo.aiflags & AI_ALTERNATE_FLY) {
+        if (check)
+            return true;
         if (SV_alternate_flystep(ent))
             return true;
+    }
 
     // try the move
     vec3_t oldorg = ent->s.origin;
@@ -544,7 +547,8 @@ static bool SV_flystep(edict_t *ent, vec3_t move, bool relink, edict_t *current_
             //=====
         }
 
-        G_Impact(ent, &trace);
+        if (!check)
+            G_Impact(ent, &trace);
 
         if (!ent->enemy)
             break;
@@ -565,7 +569,7 @@ pr_global_struct->trace_normal is set to the normal of the blocking wall
 */
 // FIXME since we need to test end position contents here, can we avoid doing
 // it again later in categorize position?
-static bool SV_movestep(edict_t *ent, vec3_t move, bool relink)
+static bool SV_movestep(edict_t *ent, vec3_t move, bool relink, bool check)
 {
     //======
     // PGM
@@ -597,7 +601,7 @@ static bool SV_movestep(edict_t *ent, vec3_t move, bool relink)
 
     // flying monsters don't step up
     if (ent->flags & (FL_SWIM | FL_FLY))
-        return SV_flystep(ent, move, relink, current_bad);
+        return SV_flystep(ent, move, relink, check, current_bad);
 
     // try the move
     vec3_t oldorg = ent->s.origin;
@@ -792,10 +796,11 @@ static bool SV_movestep(edict_t *ent, vec3_t move, bool relink)
             G_TouchTriggers(ent, oldorg);
     }
 
-    if (stepped && TICK_RATE > 10 && ent->monsterinfo.step_time <= level.time) {
-        ent->monsterinfo.step_time = level.time + BASE_FRAMETIME;
+    if (check)
+        return true;
+
+    if (stepped && TICK_RATE > 10)
         G_AddEvent(ent, EV_STAIR_STEP, 0);
-    }
 
     if (trace.fraction < 1.0f)
         G_Impact(ent, &trace);
@@ -821,7 +826,7 @@ bool ai_check_move(edict_t *self, float dist)
     vec3_t move = M_MoveDir(self->s.angles.yaw, dist);
     vec3_t old_origin = self->s.origin;
 
-    if (!SV_movestep(self, move, false))
+    if (!SV_movestep(self, move, false, true))
         return false;
 
     self->s.origin = old_origin;
@@ -895,7 +900,7 @@ static bool SV_StepDirection(edict_t *ent, float yaw, float dist, bool allow_no_
     vec3_t move = M_MoveDir(yaw, dist);
 
     vec3_t old_origin = ent->s.origin;
-    if (SV_movestep(ent, move, false)) {
+    if (SV_movestep(ent, move, false, false)) {
         ent->monsterinfo.aiflags &= ~AI_BLOCKED;
         if (!ent->r.inuse)
             return true; // PGM g_touchtrigger free problem
@@ -1341,7 +1346,7 @@ bool M_walkmove(edict_t *ent, float yaw, float dist)
     vec3_t move = M_MoveDir(yaw, dist);
 
     // PMM
-    bool retval = SV_movestep(ent, move, true);
+    bool retval = SV_movestep(ent, move, true, false);
     ent->monsterinfo.aiflags &= ~AI_BLOCKED;
     return retval;
 }

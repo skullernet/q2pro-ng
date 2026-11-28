@@ -943,7 +943,6 @@ typedef struct {
     byte                    chosen_reinforcements[MAX_REINFORCEMENTS]; // readied for spawn; 255 is value for none
 
     gtime_t jump_time;
-    gtime_t step_time;
 
     // NOTE: if adding new elements, make sure to add them
     // in g_save.cpp too!
