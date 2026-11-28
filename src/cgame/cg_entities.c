@@ -896,9 +896,6 @@ static void CG_AddPacketEntities(void)
             ent.angles = cg.player_entity_angles;    // use predicted angles
         } else { // interpolate angles
             ent.angles = Vec3_LerpAngles(cent->prev.angles, cent->current.angles, cg.lerpfrac);
-            // mimic original ref_gl "leaning" bug (uuugly!)
-            if (s1->solid != PACKED_BSP && s1->modelindex == MODELINDEX_PLAYER && cg_rollhack.integer)
-                ent.angles.roll = -ent.angles.roll;
         }
 
         if (s1->morefx & EFX_FLASHLIGHT) {

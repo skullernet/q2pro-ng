@@ -45,7 +45,8 @@ vm_cvar_t   cg_bob_up;
 vm_cvar_t   cg_bob_pitch;
 vm_cvar_t   cg_bob_roll;
 vm_cvar_t   cg_skip_view_modifiers;
-vm_cvar_t   cg_rollhack;
+vm_cvar_t   cg_rollspeed;
+vm_cvar_t   cg_rollangle;
 vm_cvar_t   cg_noglow;
 vm_cvar_t   cg_nobob;
 #if USE_DEBUG
@@ -106,7 +107,8 @@ static const vm_cvar_reg_t cg_cvars[] = {
     VM_CVAR(cg_footsteps, "1", 0),
     VM_CVAR(cg_noskins, "0", 0),
     VM_CVAR(cg_predict, "1", 0),
-    VM_CVAR(cg_rollhack, "1", 0),
+    VM_CVAR(cg_rollspeed, "200", 0),
+    VM_CVAR(cg_rollangle, "2", 0),
     VM_CVAR(cg_noglow, "0", 0),
     VM_CVAR(cg_nobob, "0", 0),
 #if USE_DEBUG

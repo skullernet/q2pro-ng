@@ -304,17 +304,10 @@ static void CG_CalcViewOffset(void)
 
 static void CG_SetupFirstPersonView(void)
 {
-    // smooth abrupt stops
-    if (Vec3_DistanceSquared(cg.slowvelocity, cg.predicted_ps.velocity) > 1000 * 1000)
-        cg.slowvelocity = cg.predicted_ps.velocity;
-    else for (int i = 0; i < 3; i++)
-        CG_AdvanceValue(&cg.slowvelocity.xyz[i], cg.predicted_ps.velocity.xyz[i], 1500);
-
     if (cg.teleported) {
         cg.kick_angles[0] = cg.kick_angles[1] = vec3_origin;
         cg.kick_origin[0] = cg.kick_origin[1] = vec3_origin;
         cg.v_dmg_time = cg.fall_time = 0;
-        cg.slowvelocity = vec3_origin;
     }
 
     cg.bobfracsin = sinf(cg.predicted_ps.bobtime * (M_PIf / 128));
@@ -546,6 +539,24 @@ static void CG_UpdateReverb(void)
     cg.reverb_time = cg.time + REVERB_TIME;
 }
 
+static float CG_CalcRoll(float side)
+{
+    float sign;
+    float value;
+
+    sign = side < 0 ? -1 : 1;
+    side = fabsf(side);
+
+    value = cg_rollangle.value;
+
+    if (side < cg_rollspeed.value)
+        side = side * value / cg_rollspeed.value;
+    else
+        side = value;
+
+    return side * sign;
+}
+
 /*
 ===============
 CG_CalcViewValues
@@ -638,6 +649,14 @@ static void CG_CalcViewValues(void)
 
     AngleVectors(cg.refdef.viewangles, &cg.v_forward, &cg.v_right, &cg.v_up);
 
+    // smooth out abrupt stops
+    if (cg.teleported)
+        cg.slowvelocity = ps->velocity;
+    else if (Vec3_DistanceSquared(cg.slowvelocity, cg.predicted_ps.velocity) > 1000 * 1000)
+        cg.slowvelocity = cg.predicted_ps.velocity;
+    else for (int i = 0; i < 3; i++)
+        CG_AdvanceValue(&cg.slowvelocity.xyz[i], cg.predicted_ps.velocity.xyz[i], 1500);
+
     cg.player_entity_origin = cg.refdef.vieworg;
     cg.player_entity_angles = cg.refdef.viewangles;
 
@@ -646,6 +665,7 @@ static void CG_CalcViewValues(void)
     }
 
     cg.player_entity_angles.pitch = cg.player_entity_angles.pitch / 3;
+    cg.player_entity_angles.roll = CG_CalcRoll(Vec3_Dot(cg.slowvelocity, cg.v_right)) * -4;
 
     // add view height
     cg.refdef.vieworg.z += cg.predicted_ps.viewheight;

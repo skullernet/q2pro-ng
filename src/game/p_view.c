@@ -847,7 +847,7 @@ void ClientEndServerFrame(edict_t *ent)
         ent->s.angles.pitch = ent->client->v_angle.pitch / 3;
 
     ent->s.angles.yaw = ent->client->v_angle.yaw;
-    ent->s.angles.roll = SV_CalcRoll(Vec3_Dot(ent->velocity, right)) * 4;
+    ent->s.angles.roll = SV_CalcRoll(Vec3_Dot(ent->velocity, right)) * -4;
 
     // apply all the damage taken this frame
     P_DamageFeedback(ent);

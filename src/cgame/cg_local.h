@@ -417,7 +417,8 @@ extern vm_cvar_t    cg_skip_view_modifiers;
 extern vm_cvar_t    cg_predict;
 extern vm_cvar_t    cg_footsteps;
 extern vm_cvar_t    cg_noskins;
-extern vm_cvar_t    cg_rollhack;
+extern vm_cvar_t    cg_rollspeed;
+extern vm_cvar_t    cg_rollangle;
 extern vm_cvar_t    cg_noglow;
 extern vm_cvar_t    cg_nobob;
 
