@@ -1394,7 +1394,6 @@ void respawn(edict_t *self)
         // spectators don't leave bodies
         if (!self->client->resp.spectator)
             CopyToBodyQue(self);
-        self->r.svflags &= ~SVF_NOCLIENT;
         PutClientInServer(self);
 
         G_PostRespawn(self);
@@ -1471,7 +1470,6 @@ static void spectator_respawn(edict_t *ent)
     // change spectator mode
     ent->client->resp.spectator = ent->client->pers.spectator;
 
-    ent->r.svflags &= ~SVF_NOCLIENT;
     PutClientInServer(ent);
 
     // add a teleportation effect
@@ -1646,9 +1644,6 @@ void PutClientInServer(edict_t *ent)
 
     bool was_waiting_for_respawn = client->awaiting_respawn;
 
-    if (client->awaiting_respawn)
-        ent->r.svflags &= ~SVF_NOCLIENT;
-
     client->awaiting_respawn = false;
     client->respawn_timeout = 0;
 
@@ -1726,12 +1721,11 @@ void PutClientInServer(edict_t *ent)
     ent->die = player_die;
     ent->waterlevel = WATER_NONE;
     ent->watertype = CONTENTS_NONE;
-    ent->flags &= ~(FL_NO_KNOCKBACK | FL_ALIVE_KNOCKBACK_ONLY | FL_NO_DAMAGE_EFFECTS);
-    ent->r.svflags &= ~SVF_DEADMONSTER;
+    // PGM - turn off sam raimi flag
+    ent->flags &= ~(FL_NO_KNOCKBACK | FL_ALIVE_KNOCKBACK_ONLY | FL_NO_DAMAGE_EFFECTS | FL_SAM_RAIMI);
+    ent->r.svflags &= ~(SVF_NOCLIENT | SVF_DEADMONSTER);
     ent->r.svflags |= SVF_PLAYER;
     ent->r.box = player_box;
-
-    ent->flags &= ~FL_SAM_RAIMI; // PGM - turn off sam raimi flag
 
     // clear playerstate values
     client->ps.clientnum = index;
@@ -2167,8 +2161,7 @@ qvm_exported void G_ClientDisconnect(int clientnum)
         RemoveAttackingPainDaemons(ent);
 
     if (ent->client->owned_sphere) {
-        if (ent->client->owned_sphere->r.inuse)
-            G_FreeEdict(ent->client->owned_sphere);
+        G_FreeEdict(ent->client->owned_sphere);
         ent->client->owned_sphere = NULL;
     }
 
@@ -2395,7 +2388,9 @@ qvm_exported void G_ClientThink(int clientnum)
                 client->ps.pm_type = PM_SPECTATOR;
             else
                 client->ps.pm_type = PM_NOCLIP;
-        } else if (ent->s.modelindex != MODELINDEX_PLAYER)
+        } else if (ent->flags & FL_SAM_RAIMI) // ROGUE sam raimi cam support
+            client->ps.pm_type = PM_FREEZE;
+        else if (ent->s.modelindex != MODELINDEX_PLAYER)
             client->ps.pm_type = PM_GIB;
         else if (ent->deadflag)
             client->ps.pm_type = PM_DEAD;
@@ -2486,13 +2481,7 @@ qvm_exported void G_ClientThink(int clientnum)
         if (!ent->client->menu)
             client->resp.cmd_angles = Vec3_FromAngles16(ucmd.angles);
 
-        // ROGUE sam raimi cam support
-        if (ent->flags & FL_SAM_RAIMI)
-            ent->viewheight = 8;
-        else
-            ent->viewheight = pm.s->viewheight;
-        // ROGUE
-
+        ent->viewheight = pm.s->viewheight;
         ent->waterlevel = pm.waterlevel;
         ent->watertype = pm.watertype;
         if (pm.groundentitynum == ENTITYNUM_NONE) {

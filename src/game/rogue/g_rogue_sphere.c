@@ -22,13 +22,26 @@ void hunter_touch(edict_t *self, edict_t *other, const trace_t *tr, bool other_t
 // General Sphere Code
 // *************************
 
-void THINK(sphere_think_explode)(edict_t *self)
+static void sphere_detach(edict_t *self)
 {
+    if (self->spawnflags & SPHERE_DOPPLEGANGER)
+        return;
+
+    if (self->r.ownernum == ENTITYNUM_NONE)
+        return;
+
     edict_t *owner = &g_edicts[self->r.ownernum];
 
-    if (owner->client && !(self->spawnflags & SPHERE_DOPPLEGANGER))
+    if (owner->client) {
         owner->client->owned_sphere = NULL;
+        if (owner->flags & FL_SAM_RAIMI)
+            owner->client->ps.clientnum = owner->s.number;
+    }
+}
 
+void THINK(sphere_think_explode)(edict_t *self)
+{
+    sphere_detach(self);
     BecomeExplosion1(self);
 }
 
@@ -72,7 +85,7 @@ static void sphere_fly(edict_t *self)
     self->velocity = Vec3_Scale(dir, 5);
 }
 
-static void sphere_chase(edict_t *self, int stupidChase)
+static void sphere_chase(edict_t *self, bool stupid)
 {
     vec3_t dest;
     vec3_t dir;
@@ -87,9 +100,9 @@ static void sphere_chase(edict_t *self, int stupidChase)
     if (self->enemy->client)
         dest.z += self->enemy->viewheight;
 
-    if (visible(self, self->enemy) || stupidChase) {
+    if (stupid || visible(self, self->enemy)) {
         // if moving, hunter sphere uses active sound
-        if (!stupidChase)
+        if (!stupid)
             self->s.sound = G_SoundIndex("spheres/h_active.wav");
 
         dir = Vec3_Direction(dest, self->s.origin);
@@ -118,16 +131,13 @@ static void sphere_chase(edict_t *self, int stupidChase)
                 self->velocity = Vec3_Scale(dir, dist);
 
             // if moving, hunter sphere uses active sound
-            if (!stupidChase)
-                self->s.sound = G_SoundIndex("spheres/h_active.wav");
+            self->s.sound = G_SoundIndex("spheres/h_active.wav");
         } else {
             dir = Vec3_Sub(self->enemy->s.origin, self->s.origin);
             self->s.angles = vectoangles(dir);
 
             // if not moving, hunter sphere uses lurk sound
-            if (!stupidChase)
-                self->s.sound = G_SoundIndex("spheres/h_lurk.wav");
-
+            self->s.sound = G_SoundIndex("spheres/h_lurk.wav");
             self->velocity = vec3_origin;
         }
     }
@@ -179,6 +189,7 @@ static void sphere_touch(edict_t *self, edict_t *other, const trace_t *tr, mod_t
     }
 
     if (tr->surface_flags & SURF_SKY) {
+        sphere_detach(self);
         G_FreeEdict(self);
         return;
     }
@@ -327,16 +338,21 @@ void PAIN(hunter_pain)(edict_t *self, edict_t *other, float kick, int damage, mo
     self->s.origin = owner->s.origin;
     self->s.origin.z += owner->viewheight;
 
+    // enter chase camera mode
+    owner->client->ps.pm_type = PM_FREEZE;
+    owner->client->ps.pm_flags |= PMF_NO_PREDICTION;
+    owner->client->ps.clientnum = self->s.number;
+    owner->client->ps.viewheight = owner->viewheight = 0;
+    owner->client->ps.fov = 140;
+
     // move the player's origin to the sphere's new origin
     owner->s.origin = self->s.origin;
     owner->s.angles = self->s.angles;
-    owner->client->v_angle = self->s.angles;
-    owner->r.box = Box3_FromRadius(5);
-    owner->client->ps.fov = 140;
+    owner->r.box = box3_origin;
+    owner->r.solid = SOLID_NOT;
+    owner->r.svflags |= SVF_NOCLIENT;
     owner->s.modelindex = 0;
     owner->s.modelindex2 = 0;
-    owner->viewheight = 8;
-    owner->r.solid = SOLID_NOT;
     owner->flags |= FL_SAM_RAIMI;
     trap_LinkEntity(owner);
 
@@ -402,9 +418,13 @@ void THINK(defender_think)(edict_t *self)
         return;
     }
 
-    self->s.frame++;
-    if (self->s.frame > 19)
-        self->s.frame = 0;
+    if (self->teleport_time <= level.time) {
+        self->s.frame++;
+        if (self->s.frame > 19)
+            self->s.frame = 0;
+
+        self->teleport_time = level.time + BASE_FRAMETIME;
+    }
 
     if (self->enemy) {
         if (self->enemy->health > 0)
@@ -416,7 +436,7 @@ void THINK(defender_think)(edict_t *self)
     sphere_fly(self);
 
     if (self->r.inuse)
-        self->nextthink = level.time + BASE_FRAMETIME;
+        self->nextthink = level.time + FRAME_TIME;
 }
 
 void THINK(hunter_think)(edict_t *self)
@@ -446,19 +466,16 @@ void THINK(hunter_think)(edict_t *self)
     M_ChangeYaw(self);
 
     if (self->enemy) {
-        sphere_chase(self, 0);
+        sphere_chase(self, false);
 
         // deal with sam raimi cam
         if (owner && (owner->flags & FL_SAM_RAIMI)) {
             if (self->r.inuse) {
-                owner->movetype = MOVETYPE_FLYMISSILE;
                 LookAtKiller(owner, self, self->enemy);
                 // owner is flying with us, move him too
                 owner->movetype = MOVETYPE_FLYMISSILE;
-                owner->viewheight = self->s.origin.z - owner->s.origin.z;
                 owner->s.origin = self->s.origin;
                 owner->velocity = self->velocity;
-                owner->r.box = box3_origin;
                 trap_LinkEntity(owner);
             } else { // sphere timed out
                 owner->velocity = vec3_origin;
@@ -470,7 +487,7 @@ void THINK(hunter_think)(edict_t *self)
         sphere_fly(self);
 
     if (self->r.inuse)
-        self->nextthink = level.time + BASE_FRAMETIME;
+        self->nextthink = level.time + FRAME_TIME;
 }
 
 void THINK(vengeance_think)(edict_t *self)
@@ -487,12 +504,12 @@ void THINK(vengeance_think)(edict_t *self)
     }
 
     if (self->enemy)
-        sphere_chase(self, 1);
+        sphere_chase(self, true);
     else
         sphere_fly(self);
 
     if (self->r.inuse)
-        self->nextthink = level.time + BASE_FRAMETIME;
+        self->nextthink = level.time + FRAME_TIME;
 }
 
 // *************************
@@ -507,6 +524,8 @@ edict_t *Sphere_Spawn(edict_t *owner, spawnflags_t spawnflags)
     sphere->s.origin = owner->s.origin;
     sphere->s.origin.z = owner->r.absbox.maxs.z;
     sphere->s.angles.yaw = owner->s.angles.yaw;
+    sphere->r.svflags |= SVF_PROJECTILE;
+    sphere->r.box = Box3_FromRadius(5);
     sphere->r.solid = SOLID_BBOX;
     sphere->clipmask = MASK_PROJECTILE;
     sphere->s.renderfx = RF_FULLBRIGHT | RF_IR_VISIBLE;
@@ -533,6 +552,7 @@ edict_t *Sphere_Spawn(edict_t *owner, spawnflags_t spawnflags)
         sphere->timestamp = level.time + DEFENDER_LIFESPAN;
         sphere->die = sphere_explode;
         sphere->think = defender_think;
+        sphere->teleport_time = level.time + BASE_FRAMETIME;
         break;
     case SPHERE_HUNTER:
         sphere->s.modelindex = G_ModelIndex("models/items/hunter/tris.md2");
@@ -557,59 +577,9 @@ edict_t *Sphere_Spawn(edict_t *owner, spawnflags_t spawnflags)
         return NULL;
     }
 
-    sphere->nextthink = level.time + BASE_FRAMETIME;
+    sphere->nextthink = level.time + FRAME_TIME;
 
     trap_LinkEntity(sphere);
 
     return sphere;
-}
-
-// =================
-// Own_Sphere - attach the sphere to the client so we can
-//      directly access it later
-// =================
-static void Own_Sphere(edict_t *self, edict_t *sphere)
-{
-    if (!sphere)
-        return;
-
-    // ownership only for players
-    if (self->client) {
-        // if they don't have one
-        if (!self->client->owned_sphere) {
-            self->client->owned_sphere = sphere;
-        // they already have one, take care of the old one
-        } else {
-            if (self->client->owned_sphere->r.inuse) {
-                G_FreeEdict(self->client->owned_sphere);
-                self->client->owned_sphere = sphere;
-            } else {
-                self->client->owned_sphere = sphere;
-            }
-        }
-    }
-}
-
-void Defender_Launch(edict_t *self)
-{
-    edict_t *sphere;
-
-    sphere = Sphere_Spawn(self, SPHERE_DEFENDER);
-    Own_Sphere(self, sphere);
-}
-
-void Hunter_Launch(edict_t *self)
-{
-    edict_t *sphere;
-
-    sphere = Sphere_Spawn(self, SPHERE_HUNTER);
-    Own_Sphere(self, sphere);
-}
-
-void Vengeance_Launch(edict_t *self)
-{
-    edict_t *sphere;
-
-    sphere = Sphere_Spawn(self, SPHERE_VENGEANCE);
-    Own_Sphere(self, sphere);
 }

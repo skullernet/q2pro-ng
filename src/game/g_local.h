@@ -1835,9 +1835,7 @@ void SetTriggeredSpawn(edict_t *ent);
 //
 // g_sphere.c
 //
-void Defender_Launch(edict_t *self);
-void Vengeance_Launch(edict_t *self);
-void Hunter_Launch(edict_t *self);
+edict_t *Sphere_Spawn(edict_t *owner, spawnflags_t spawnflags);
 
 //
 // g_newdm.c

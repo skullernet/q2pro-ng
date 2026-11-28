@@ -128,8 +128,6 @@ void PrecacheForRandomRespawn(void)
 //  DOPPLEGANGER
 // ***************************
 
-edict_t *Sphere_Spawn(edict_t *owner, spawnflags_t spawnflags);
-
 void DIE(doppleganger_die)(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, vec3_t point, mod_t mod)
 {
     edict_t *sphere;
@@ -174,7 +172,7 @@ void THINK(body_think)(edict_t *self)
     if (fabsf(self->ideal_yaw - anglemod(self->s.angles.yaw)) < 2 && self->timestamp < level.time) {
         r = frandom();
         if (r < 0.10f) {
-            self->ideal_yaw = frandom1(350.0f);
+            self->ideal_yaw = frandom1(360.0f);
             self->timestamp = level.time + Time_FromSec(1);
         }
     } else
@@ -213,26 +211,28 @@ void fire_doppleganger(edict_t *ent, vec3_t start, vec3_t aimdir)
     base->health = 30;
     base->pain = doppleganger_pain;
     base->die = doppleganger_die;
-
     base->nextthink = level.time + Time_FromSec(30);
     base->think = doppleganger_timeout;
-
     base->classname = "doppleganger";
-
     trap_LinkEntity(base);
 
     body = G_Spawn();
     body->s = ent->s;
     body->s.sound = 0;
+    body->s.frame = FRAME_stand01;
     memset(body->s.event, 0, sizeof(body->s.event));
+    memset(body->s.event_param, 0, sizeof(body->s.event_param));
+    body->s.event_sequence = 0;
     body->s.number = body - g_edicts;
     body->yaw_speed = 30;
     body->ideal_yaw = 0;
     body->s.origin = start;
     body->s.origin.z += 8;
+    body->s.angles.roll = 0;
     body->teleport_time = level.time + BASE_FRAMETIME;
     body->think = body_think;
     body->nextthink = level.time + FRAME_TIME;
+    body->classname = "dopplebody";
     trap_LinkEntity(body);
 
     base->teamchain = body;

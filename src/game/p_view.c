@@ -206,7 +206,9 @@ static void SV_CalcViewOffset(edict_t *ent)
         }
         ent->client->ps.viewangles.yaw = ent->client->killer_yaw;
     }
-    ent->client->ps.fov = ent->client->pers.fov;
+
+    if (!(ent->flags & FL_SAM_RAIMI))
+        ent->client->ps.fov = ent->client->pers.fov;
 }
 
 /*

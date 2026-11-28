@@ -68,3 +68,5 @@ Non-exhaustive list of technical changes/fixes from KEX Quake II:
 * Stair stepping and viewheight interpolation works in demos too.
 * FOV changes are interpolated at 10 FPS like in vanilla. Local FOV is
   preferred for demos and chasecam.
+* Hunter Sphere camera is updated at high tick rate and doesn't cause
+  prediction errors.

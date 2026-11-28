@@ -104,7 +104,7 @@ bool Pickup_Sphere(edict_t *ent, edict_t *other)
 {
     int quantity;
 
-    if (other->client && other->client->owned_sphere)
+    if (other->client->owned_sphere)
         return false;
 
     quantity = other->client->pers.inventory[ent->item->id];
@@ -134,38 +134,38 @@ bool Pickup_Sphere(edict_t *ent, edict_t *other)
 
 void Use_Defender(edict_t *ent, const gitem_t *item)
 {
-    if (ent->client && ent->client->owned_sphere) {
+    if (ent->client->owned_sphere) {
         G_ClientPrintf(ent, PRINT_HIGH, "Only one sphere at a time!\n");
         return;
     }
 
     ent->client->pers.inventory[item->id]--;
 
-    Defender_Launch(ent);
+    ent->client->owned_sphere = Sphere_Spawn(ent, SPHERE_DEFENDER);
 }
 
 void Use_Hunter(edict_t *ent, const gitem_t *item)
 {
-    if (ent->client && ent->client->owned_sphere) {
+    if (ent->client->owned_sphere) {
         G_ClientPrintf(ent, PRINT_HIGH, "Only one sphere at a time!\n");
         return;
     }
 
     ent->client->pers.inventory[item->id]--;
 
-    Hunter_Launch(ent);
+    ent->client->owned_sphere = Sphere_Spawn(ent, SPHERE_HUNTER);
 }
 
 void Use_Vengeance(edict_t *ent, const gitem_t *item)
 {
-    if (ent->client && ent->client->owned_sphere) {
+    if (ent->client->owned_sphere) {
         G_ClientPrintf(ent, PRINT_HIGH, "Only one sphere at a time!\n");
         return;
     }
 
     ent->client->pers.inventory[item->id]--;
 
-    Vengeance_Launch(ent);
+    ent->client->owned_sphere = Sphere_Spawn(ent, SPHERE_VENGEANCE);
 }
 
 // PGM
