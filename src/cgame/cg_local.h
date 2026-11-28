@@ -64,21 +64,19 @@ extern cg_entity_t  cg_entities[MAX_EDICTS];
 // view pitching times
 #define DAMAGE_TIME     Time_FromMsec(500)
 #define FALL_TIME       Time_FromMsec(300)
-#define KICK_TIME       Time_FromMsec(100)
-#define DUCK_TIME       Time_FromMsec(100)
-#define STEP_TIME       Time_FromMsec(100)
-#define FOV_TIME        Time_FromMsec(100)
+#define KICK_TIME       BASE_FRAMETIME
+#define DUCK_TIME       BASE_FRAMETIME
+#define STEP_TIME       BASE_FRAMETIME
+#define FOV_TIME        BASE_FRAMETIME
 #define QUAKE_TIME      Time_FromMsec(1000)
 #define FLASH_TIME      Time_FromMsec(400)
 #define MUZZLE_TIME     Time_FromMsec(50)
-#define EVENT_TIME      Time_FromMsec(300)
+#define REVERB_TIME     Time_FromMsec(1000)
 
 #define MAX_STEP        32
 
 #define SIZE_PROBES     14
 #define SIZE_PROBE_TIME (REVERB_TIME / SIZE_PROBES)
-
-#define REVERB_TIME     Time_FromMsec(1000)
 
 //
 // the cgame_state_t structure contains transient data from server. it
@@ -416,11 +414,11 @@ extern vm_cvar_t    cg_bob_roll;
 extern vm_cvar_t    cg_skip_view_modifiers;
 extern vm_cvar_t    cg_predict;
 extern vm_cvar_t    cg_footsteps;
-extern vm_cvar_t    cg_noskins;
+extern vm_cvar_t    cg_no_skins;
 extern vm_cvar_t    cg_rollspeed;
 extern vm_cvar_t    cg_rollangle;
-extern vm_cvar_t    cg_noglow;
-extern vm_cvar_t    cg_nobob;
+extern vm_cvar_t    cg_item_glow;
+extern vm_cvar_t    cg_item_bob;
 
 #if USE_DEBUG
 #define SHOWCLAMP(level, ...) \
@@ -531,9 +529,6 @@ void CG_UpdateConfigstring(unsigned index);
 //
 // cg_entities.c
 //
-
-#define IS_TRACKER(effects) \
-    (((effects) & (EF_TRACKERTRAIL | EF_TRACKER)) == EF_TRACKERTRAIL)
 
 void CG_DeltaFrame(void);
 void CG_AddEntities(void);

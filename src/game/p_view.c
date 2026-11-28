@@ -367,9 +367,8 @@ static void P_WorldEffects(edict_t *ent)
     //
     // check for head just going under water
     //
-    if (old_waterlevel != WATER_UNDER && waterlevel == WATER_UNDER) {
+    if (old_waterlevel != WATER_UNDER && waterlevel == WATER_UNDER)
         G_StartSound(ent, CHAN_BODY, G_SoundIndex("player/watr_un.wav"), 1, ATTN_NORM);
-    }
 
     //
     // check for head just coming out of water
@@ -411,9 +410,7 @@ static void P_WorldEffects(edict_t *ent)
                 ent->client->next_drown_time = level.time + Time_FromSec(1);
 
                 // take more damage the longer underwater
-                ent->dmg += 2;
-                if (ent->dmg > 15)
-                    ent->dmg = 15;
+                ent->dmg = min(ent->dmg + 2, 15);
 
                 // play a gurp sound instead of a normal pain sound
                 if (ent->health <= ent->dmg)
@@ -426,8 +423,8 @@ static void P_WorldEffects(edict_t *ent)
                 T_Damage(ent, world, world, vec3_origin, ent->s.origin,
                          BYTEDIR_NONE, ent->dmg, 0, DAMAGE_NO_ARMOR, MOD_WATER);
             }
-        // Paril: almost-drowning sounds
         } else if (ent->air_finished <= level.time + Time_FromSec(3)) {
+            // Paril: almost-drowning sounds
             if (ent->client->next_drown_time < level.time) {
                 const char *fmt = (game.dirtype == GAMEDIR_PSX) ? "player/breathout%d.wav" : "player/wade%d.wav";
                 G_StartSound(ent, CHAN_VOICE, G_SoundIndex(va(fmt, 1 + ((int)Time_ToSec(level.time) % 3))), 1, ATTN_NORM);
@@ -807,13 +804,6 @@ void ClientEndServerFrame(edict_t *ent)
     // the player any normal movement attributes
     //
     if (level.intermissiontime || ent->client->awaiting_respawn) {
-        if (ent->client->awaiting_respawn || level.intermission_eou || level.is_n64 || (deathmatch.integer && level.intermissiontime)) {
-            ent->client->ps.screen_blend.a = 0;
-            ent->client->ps.damage_blend.a = 0;
-            ent->client->ps.fov = 90;
-            ent->client->ps.gunindex = 0;
-            ent->client->ps.gunskin = 0;
-        }
         G_SetStats(ent);
         G_SetCoopStats(ent);
 

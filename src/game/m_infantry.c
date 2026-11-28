@@ -271,7 +271,7 @@ static void InfantryMachineGun(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     bool is_run_attack = (self->s.frame >= FRAME_run201 && self->s.frame <= FRAME_run208);
 
@@ -385,7 +385,7 @@ const mmove_t MMOVE_T(infantry_move_death2) = { FRAME_death201, FRAME_death225, 
 
 static void infantry_skipframe(edict_t *self)
 {
-    self->monsterinfo.nextframe = self->s.frame + 1;
+    self->monsterinfo.nextframe = self->s.frame + 2;
 }
 
 static const mframe_t infantry_frames_death3[] = {
@@ -698,10 +698,11 @@ void MONSTERINFO_ATTACK(infantry_attack)(edict_t *self)
     else if (M_CheckClearShot(self, monster_flash_offset[MZ2_INFANTRY_MACHINEGUN_1])) {
         if (self->count)
             M_SetAnimation(self, &infantry_move_attack1);
-        else {
-            M_SetAnimation(self, frandom() <= 0.1f ? &infantry_move_attack5 : &infantry_move_attack3);
+        else if (frandom() <= 0.1f) {
+            M_SetAnimation(self, &infantry_move_attack5);
             self->monsterinfo.nextframe = FRAME_attak405;
-        }
+        } else
+            M_SetAnimation(self, &infantry_move_attack3);
     }
 }
 

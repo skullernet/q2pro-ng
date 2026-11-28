@@ -440,7 +440,7 @@ void USE(use_target_changelevel)(edict_t *self, edict_t *other, edict_t *activat
     }
 
     // if going to a new unit, clear cross triggers
-    if (strstr(self->map, "*"))
+    if (strchr(self->map, '*'))
         game.cross_level_flags &= ~(SFL_CROSS_TRIGGER_MASK);
 
     // if map has a landmark, store position instead of using spawn next map
@@ -1179,7 +1179,8 @@ void THINK(target_camera_dummy_think)(edict_t *self)
 {
     // bit of a hack, but this will let the dummy
     // move like a player
-    G_SetClientFrame(self, g_edicts[self->r.ownernum].client);
+    Q_assert_soft(self->r.ownernum < game.maxclients);
+    G_SetClientFrame(self, &g_clients[self->r.ownernum]);
 
     // alpha fade out for voops
     if (self->hackflags & HACKFLAG_TELEPORT_OUT) {

@@ -265,7 +265,7 @@ static void supertankGrenade(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     if (self->s.frame == FRAME_attak4_1)
         flash_number = MZ2_SUPERTANK_GRENADE_1;
@@ -453,7 +453,7 @@ static void supertankRocket(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     if (self->s.frame == FRAME_attak2_8)
         flash_number = MZ2_SUPERTANK_ROCKET_1;

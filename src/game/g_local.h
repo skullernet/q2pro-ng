@@ -58,8 +58,6 @@ typedef uint32_t spawnflags_t;
 #define FRAME_TIME      game.frame_time
 #define FRAME_TIME_SEC  game.frame_time_sec
 
-#define EVENT_TIME      Time_FromMsec(300)
-
 #define MELEE_DISTANCE  50
 
 #define BODY_QUEUE_SIZE 8
@@ -119,7 +117,7 @@ typedef enum : uint64_t {
     AI_SPAWNED_NEEDS_GIB    = BIT_ULL(23), // only return commander slots when gibbed
     AI_RESERVED_24          = BIT_ULL(24),
     AI_BLOCKED              = BIT_ULL(25), // used by blocked_checkattack: set to say I'm attacking while blocked
-                                            // (prevents run-attacks),
+                                           // (prevents run-attacks)
 // ROGUE
 
     AI_SPAWNED_ALIVE        = BIT_ULL(26), // [Paril-KEX] for spawning dead
@@ -852,7 +850,7 @@ typedef struct {
     monster_attack_state_t attack_state;
     bool                   lefty;
     gtime_t                idle_time;
-    int                    linkcount;
+    uint32_t               linkcount;
 
     item_id_t power_armor_type;
     int       power_armor_power;
@@ -2297,7 +2295,7 @@ struct edict_s {
     edict_t *oldenemy;
     edict_t *activator;
     edict_t *groundentity;
-    int      groundentity_linkcount;
+    uint32_t groundentity_linkcount;
     edict_t *teamchain;
     edict_t *teammaster;
 

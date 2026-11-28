@@ -17,7 +17,6 @@ void fire_blueblaster(edict_t *self, vec3_t start, vec3_t dir, int damage, int s
     bolt->nextthink = level.time + Time_FromSec(2);
     bolt->think = G_FreeEdict;
     bolt->dmg = damage;
-    bolt->classname = "bolt";
     bolt->style = MOD_BLUEBLASTER;
     trap_LinkEntity(bolt);
 
@@ -267,7 +266,6 @@ void DIE(trap_die)(edict_t *self, edict_t *inflictor, edict_t *attacker, int dam
 }
 
 void SP_item_foodcube(edict_t *best);
-void SpawnDamage(int type, vec3_t origin, vec3_t normal, int damage);
 bool player_start_point(edict_t *ent);
 
 void THINK(Trap_Think)(edict_t *ent)

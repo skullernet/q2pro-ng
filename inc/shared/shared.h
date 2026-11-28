@@ -324,12 +324,12 @@ static inline float Q_smoothstep(float a, float b, float f)
     return f * f * (3.0f - 2.0f * f);
 }
 
-static inline int8_t Q_clip_int8(int a)
+static inline int8_t Q_clip_int8(int32_t a)
 {
     return ((a + 0x80U) & ~0xFF) ? (a >> 31) ^ 0x7F : a;
 }
 
-static inline int16_t Q_clip_int16(int a)
+static inline int16_t Q_clip_int16(int32_t a)
 {
     return ((a + 0x8000U) & ~0xFFFF) ? (a >> 31) ^ 0x7FFF : a;
 }
@@ -345,12 +345,12 @@ static inline int32_t Q_clip_int32(int64_t a)
 #define Q_clipl_int32(a)    (a)
 #endif
 
-static inline uint8_t Q_clip_uint8(int a)
+static inline uint8_t Q_clip_uint8(int32_t a)
 {
     return (a & ~0xFF) ? ~a >> 31 : a;
 }
 
-static inline uint16_t Q_clip_uint16(int a)
+static inline uint16_t Q_clip_uint16(int32_t a)
 {
     return (a & ~0xFFFF) ? ~a >> 31 : a;
 }
@@ -394,8 +394,6 @@ static inline float anglemod(float a)
 #define vec3_origin     (vec3_t){ 0 }
 #define vec4_origin     (vec4_t){ 0 }
 
-#define Vec2i(a, b)         (vec2i_t){ .x = (a), .y = (b) }
-
 #define Vec2(a, b)          (vec2_t){ .x = (a), .y = (b) }
 #define Vec3(a, b, c)       (vec3_t){ .x = (a), .y = (b), .z = (c) }
 #define Vec4(a, b, c, d)    (vec4_t){ .x = (a), .y = (b), .z = (c), .w = (d) }
@@ -411,10 +409,6 @@ static inline float anglemod(float a)
 
 #define Vec3_Unpack(v) (v).x, (v).y, (v).z
 #define Vec4_Unpack(v) (v).x, (v).y, (v).z, (v).w
-
-static inline bool Vec2i_IsEqual(vec2i_t a, vec2i_t b) {
-    return a.x == b.x && a.y == b.y;
-}
 
 static inline vec2_t Vec2_Fill(float v) {
     return Vec2(v, v);
@@ -1032,7 +1026,7 @@ static inline axis3_t Axis3_Scale(axis3_t axis, float scale)
     return (axis3_t) {
         .x = Vec3_Scale(axis.x, scale),
         .y = Vec3_Scale(axis.y, scale),
-        .z = Vec3_Scale(axis.z, scale),
+        .z = Vec3_Scale(axis.z, scale)
     };
 }
 
@@ -1075,28 +1069,6 @@ static inline uint32_t Q_npot32(uint32_t k)
 static inline int Q_log2(uint32_t k)
 {
     return 31 - __builtin_clz(k | 1);
-}
-
-static inline int Q_align_down(int value, int align)
-{
-    int mod = value % align;
-    return value - mod;
-}
-
-static inline int Q_align_up(int value, int align)
-{
-    int mod = value % align;
-    return mod ? value + align - mod : value;
-}
-
-static inline int Q_gcd(int a, int b)
-{
-    while (b != 0) {
-        int t = b;
-        b = a % b;
-        a = t;
-    }
-    return a;
 }
 
 #define Q_IsBitSet(data, bit)   ((((const byte *)(data))[(bit) >> 3] >> ((bit) & 7)) & 1)
@@ -1226,7 +1198,7 @@ size_t Q_strnlen(const char *s, size_t maxlen);
 #endif
 
 #ifdef _WIN32
-#define Q_atoi(s) atoi(s)
+#define Q_atoi atoi
 #else
 int Q_atoi(const char *s);
 #endif
@@ -1560,7 +1532,7 @@ typedef int64_t gtime_t;
 #define Time_FromMin(n)     ((gtime_t)((n) * 60000000LL))
 #define Time_FromSec(n)     ((gtime_t)((n) * 1000000LL))
 #define Time_FromMsec(n)    ((gtime_t)((n) * 1000LL))
-#define Time_FromNsec(n)    ((gtime_t)(n) / 1000)
+#define Time_FromNsec(n)    ((gtime_t)((n) / 1000))
 #define Time_FromHertz(n)   ((gtime_t)(1000000LL / (n)))
 
 #define Time_ToSec(f)       ((f) * 1e-6f)
@@ -1716,10 +1688,10 @@ typedef struct {
 typedef struct {
     char            name[MAX_TEXTURE_NAME];
     char            material[MAX_MATERIAL_NAME];
-    int             material_id;
+    uint32_t        material_id;
     surface_flags_t flags;
-    int             value;
-    int             reserved;
+    uint32_t        value;
+    uint32_t        reserved;
 } surface_info_t;
 
 // a trace is returned when a box is swept through the world
@@ -1730,17 +1702,18 @@ typedef struct {
     vec3_t          endpos;         // final position
     cplane_t        plane;          // surface normal at impact
     surface_flags_t surface_flags;  // surface flags
-    int             surface_id;     // surface id, 0 = didn't hit anything
+    uint32_t        surface_id;     // surface id, 0 = didn't hit anything
     contents_t      contents;       // contents on other side of surface hit
-    int             entnum;         // not set by CM_*() functions
+    uint32_t        entnum;         // not set by CM_*() functions
 } trace_t;
 
 // arguments passed to trace functions
 typedef struct {
-    vec3_t start, end;
-    box3_t box;
-    unsigned entnum;
-    contents_t mask;
+    vec3_t          start;
+    vec3_t          end;
+    box3_t          box;
+    uint32_t        entnum;
+    contents_t      mask;
 } trace_args_t;
 
 static inline void CM_ClipEntity(trace_t *dst, const trace_t *src, int entnum)

@@ -814,6 +814,7 @@ static void Use_PowerArmor(edict_t *ent, const gitem_t *item)
     } else {
         if (!ent->client->pers.inventory[IT_AMMO_CELLS]) {
             G_ClientPrintf(ent, PRINT_HIGH, "No cells for power armor.\n");
+            G_LocalSound(ent, CHAN_AUTO, G_SoundIndex("misc/power2.wav"), 1, ATTN_NORM);
             return;
         }
 
@@ -1367,7 +1368,10 @@ void P_ToggleFlashlight(edict_t *ent, bool state)
 
     ent->flags ^= FL_FLASHLIGHT;
 
-    G_StartSound(ent, CHAN_AUTO, G_SoundIndex(ent->flags & FL_FLASHLIGHT ? "items/flashlight_on.wav" : "items/flashlight_off.wav"), 1, ATTN_STATIC);
+    if (ent->flags & FL_FLASHLIGHT)
+        G_StartSound(ent, CHAN_AUTO, G_SoundIndex("items/flashlight_on.wav"), 1, ATTN_STATIC);
+    else
+        G_StartSound(ent, CHAN_AUTO, G_SoundIndex("items/flashlight_off.wav"), 1, ATTN_STATIC);
 }
 
 static void Use_Flashlight(edict_t *ent, const gitem_t *inv)
@@ -1423,7 +1427,7 @@ void Compass_Update(edict_t *ent, bool first)
 static void Use_Compass(edict_t *ent, const gitem_t *inv)
 {
     if (!level.valid_poi) {
-        G_ClientPrintf(ent, PRINT_CENTER, "Compass data not available for objective.");
+        G_ClientPrintf(ent, PRINT_HIGH, "Compass data not available for objective.\n");
         G_LocalSound(ent, CHAN_AUTO, G_SoundIndex("misc/help_marker.wav"), 1, ATTN_NONE);
         return;
     }
@@ -2903,9 +2907,6 @@ const gitem_t itemlist[] = {
     },
 
 // PGM
-//
-
-// PGM
 // ======================================
 
     /*QUAKED item_health_small (.3 .3 1) (-16 -16 -16) (16 16 16)
@@ -3062,7 +3063,9 @@ const gitem_t itemlist[] = {
         .tag = POWERUP_TECH4,
         .precaches = "ctf/tech4.wav"
     },
+//ZOID
 
+    /* Flashlight */
     {
         .id = IT_ITEM_FLASHLIGHT,
         .classname = "item_flashlight",
@@ -3078,6 +3081,7 @@ const gitem_t itemlist[] = {
         .precaches = "items/flashlight_on.wav items/flashlight_off.wav",
     },
 
+    /* Compass */
     {
         .id = IT_ITEM_COMPASS,
         .classname = "item_compass",
@@ -3088,6 +3092,9 @@ const gitem_t itemlist[] = {
         .tag = POWERUP_COMPASS,
         .precaches = "misc/help_marker.wav",
     },
+
+// ======================================
+// CotV
 
     {
         .id = IT_KEY_Q1_RUNE_END1,
@@ -3218,6 +3225,9 @@ const gitem_t itemlist[] = {
         .pickup_name = "Medieval Silver Key",
         .flags = IF_STAY_COOP | IF_KEY
     },
+
+// CotV
+// ======================================
 };
 // clang-format on
 

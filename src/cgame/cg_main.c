@@ -30,7 +30,7 @@ const cgame_import_t    *cgi;
 
 cg_entity_t     cg_entities[MAX_EDICTS];
 
-vm_cvar_t   cg_noskins;
+vm_cvar_t   cg_no_skins;
 vm_cvar_t   cg_footsteps;
 vm_cvar_t   cg_predict;
 vm_cvar_t   cg_gun;
@@ -47,8 +47,8 @@ vm_cvar_t   cg_bob_roll;
 vm_cvar_t   cg_skip_view_modifiers;
 vm_cvar_t   cg_rollspeed;
 vm_cvar_t   cg_rollangle;
-vm_cvar_t   cg_noglow;
-vm_cvar_t   cg_nobob;
+vm_cvar_t   cg_item_glow;
+vm_cvar_t   cg_item_bob;
 #if USE_DEBUG
 vm_cvar_t   cg_showmiss;
 vm_cvar_t   cg_showclamp;
@@ -105,12 +105,12 @@ static const vm_cvar_reg_t cg_cvars[] = {
     VM_CVAR(cg_bob_roll, "0.002", 0),
     VM_CVAR(cg_skip_view_modifiers, "0", CVAR_CHEAT),
     VM_CVAR(cg_footsteps, "1", 0),
-    VM_CVAR(cg_noskins, "0", 0),
+    VM_CVAR(cg_no_skins, "0", 0),
     VM_CVAR(cg_predict, "1", 0),
     VM_CVAR(cg_rollspeed, "200", 0),
     VM_CVAR(cg_rollangle, "2", 0),
-    VM_CVAR(cg_noglow, "0", 0),
-    VM_CVAR(cg_nobob, "0", 0),
+    VM_CVAR(cg_item_glow, "1", 0),
+    VM_CVAR(cg_item_bob, "1", 0),
 #if USE_DEBUG
     VM_CVAR(cg_showmiss, "0", 0),
     VM_CVAR(cg_showclamp, "0", 0),

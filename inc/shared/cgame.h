@@ -27,7 +27,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define CGAME_API_VERSION    4000
 
 #define CMD_BACKUP      128 // allow a lot of command backups for very fast systems
-                            // increased from 64
 #define CMD_MASK        (CMD_BACKUP - 1)
 
 typedef struct {

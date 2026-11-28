@@ -1706,22 +1706,25 @@ void PR_monster_soldier(void)
     sound_death_ss = G_SoundIndex("soldier/soldeth3.wav");
 }
 
-static void SP_monster_soldier_x(edict_t *self)
+static void SP_monster_soldier_x(edict_t *self, int style, bool blindfire)
 {
+    self->style = style;
+    self->s.skinnum = style * 2;
     self->s.modelindex = G_ModelIndex("models/monsters/soldier/tris.md2");
-    self->monsterinfo.scale = MODEL_SCALE;
     self->r.box = Box3_FromSize(16, -24, 32);
     self->movetype = MOVETYPE_STEP;
     self->r.solid = SOLID_BBOX;
 
     G_PrecacheGibs(soldier_gibs);
 
+    self->health = (20 + style * 10) * st.health_multiplier;
     self->gib_health = -30;
     self->mass = 100;
 
     self->pain = soldier_pain;
     self->die = soldier_die;
 
+    self->monsterinfo.scale = MODEL_SCALE;
     self->monsterinfo.stand = soldier_stand;
     self->monsterinfo.walk = soldier_walk;
     self->monsterinfo.run = soldier_run;
@@ -1737,6 +1740,7 @@ static void SP_monster_soldier_x(edict_t *self)
     self->monsterinfo.duck = soldier_duck;
     self->monsterinfo.unduck = monster_duck_up;
     self->monsterinfo.sidestep = soldier_sidestep;
+    self->monsterinfo.blindfire = blindfire; // PMM - blindfire
 
     if (self->spawnflags & SPAWNFLAG_SOLDIER_BLIND) // blind
         self->monsterinfo.stand = soldier_blind;
@@ -1752,13 +1756,7 @@ static void SP_monster_soldier_x(edict_t *self)
  */
 void SP_monster_soldier_light(edict_t *self)
 {
-    self->style = Blaster;
-    self->s.skinnum = 0;
-    self->health = 20 * st.health_multiplier;
-    self->monsterinfo.blindfire = true;
-
-    SP_monster_soldier_x(self);
-
+    SP_monster_soldier_x(self, Blaster, true);
     G_ModelIndex("models/objects/laser/tris.md2");
     G_SoundIndex("misc/lasfly.wav");
     G_SoundIndex("soldier/solatck2.wav");
@@ -1768,11 +1766,7 @@ void SP_monster_soldier_light(edict_t *self)
  */
 void SP_monster_soldier(edict_t *self)
 {
-    self->style = Shotgun;
-    self->s.skinnum = 2;
-    self->health = 30 * st.health_multiplier;
-
-    SP_monster_soldier_x(self);
+    SP_monster_soldier_x(self, Shotgun, false);
     G_SoundIndex("soldier/solatck1.wav");
 }
 
@@ -1780,11 +1774,7 @@ void SP_monster_soldier(edict_t *self)
  */
 void SP_monster_soldier_ss(edict_t *self)
 {
-    self->style = Machinegun;
-    self->s.skinnum = 4;
-    self->health = 40 * st.health_multiplier;
-
-    SP_monster_soldier_x(self);
+    SP_monster_soldier_x(self, Machinegun, false);
     G_SoundIndex("soldier/solatck3.wav");
 }
 
@@ -1792,13 +1782,7 @@ void SP_monster_soldier_ss(edict_t *self)
  */
 void SP_monster_soldier_ripper(edict_t *self)
 {
-    self->style = Ripper;
-    self->s.skinnum = 6;
-    self->health = 50 * st.health_multiplier;
-    self->monsterinfo.blindfire = true;
-
-    SP_monster_soldier_x(self);
-
+    SP_monster_soldier_x(self, Ripper, true);
     G_ModelIndex("models/objects/boomrang/tris.md2");
     G_SoundIndex("misc/lasfly.wav");
     G_SoundIndex("soldier/solatck2.wav");
@@ -1808,13 +1792,7 @@ void SP_monster_soldier_ripper(edict_t *self)
  */
 void SP_monster_soldier_hypergun(edict_t *self)
 {
-    self->style = BlueHyper;
-    self->s.skinnum = 8;
-    self->health = 60 * st.health_multiplier;
-    self->monsterinfo.blindfire = true;
-
-    SP_monster_soldier_x(self);
-
+    SP_monster_soldier_x(self, BlueHyper, true);
     G_ModelIndex("models/objects/laser/tris.md2");
     G_SoundIndex("soldier/solatck1.wav");
     G_SoundIndex("weapons/hyprbd1a.wav");
@@ -1825,11 +1803,7 @@ void SP_monster_soldier_hypergun(edict_t *self)
  */
 void SP_monster_soldier_lasergun(edict_t *self)
 {
-    self->style = Laser;
-    self->s.skinnum = 10;
-    self->health = 70 * st.health_multiplier;
-
-    SP_monster_soldier_x(self);
+    SP_monster_soldier_x(self, Laser, false);
     G_SoundIndex("soldier/solatck3.wav");
 }
 

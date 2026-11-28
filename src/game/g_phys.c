@@ -647,7 +647,7 @@ static void SV_Physics_Toss(edict_t *ent)
     }
 
     // check for water transition
-    wasinwater = (ent->watertype & MASK_WATER);
+    wasinwater = ent->watertype & MASK_WATER;
     ent->watertype = trap_PointContents(ent->s.origin);
     isinwater = ent->watertype & MASK_WATER;
 
@@ -725,9 +725,8 @@ static void SV_Physics_Step(edict_t *ent)
 {
     bool       wasonground;
     bool       hitsound = false;
-    float      speed, newspeed, control;
+    float      speed, newspeed, control, drop;
     float      friction;
-    edict_t   *groundentity;
     contents_t mask = G_GetClipMask(ent);
 
     // [Paril-KEX]
@@ -737,14 +736,9 @@ static void SV_Physics_Step(edict_t *ent)
     else if (!ent->groundentity)
         M_CheckGround(ent, mask);
 
-    groundentity = ent->groundentity;
+    wasonground = !!ent->groundentity;
 
     SV_CheckVelocity(ent);
-
-    if (groundentity)
-        wasonground = true;
-    else
-        wasonground = false;
 
     if (!Vec3_IsEmpty(ent->avelocity))
         SV_AddRotationalFriction(ent);
@@ -766,22 +760,20 @@ static void SV_Physics_Step(edict_t *ent)
     // friction for flying monsters that have been given vertical velocity
     if ((ent->flags & FL_FLY) && (ent->velocity.z != 0) && !(ent->monsterinfo.aiflags & AI_ALTERNATE_FLY)) {
         speed = fabsf(ent->velocity.z);
-        control = speed < sv_stopspeed.value ? sv_stopspeed.value : speed;
+        control = max(speed, sv_stopspeed.value);
         friction = sv_friction / 3;
-        newspeed = speed - (FRAME_TIME_SEC * control * friction);
-        if (newspeed < 0)
-            newspeed = 0;
+        drop = FRAME_TIME_SEC * control * friction;
+        newspeed = max(speed - drop, 0);
         newspeed /= speed;
         ent->velocity.z *= newspeed;
     }
 
-    // friction for flying monsters that have been given vertical velocity
+    // friction for swimming monsters that have been given vertical velocity
     if ((ent->flags & FL_SWIM) && (ent->velocity.z != 0) && !(ent->monsterinfo.aiflags & AI_ALTERNATE_FLY)) {
         speed = fabsf(ent->velocity.z);
-        control = speed < sv_stopspeed.value ? sv_stopspeed.value : speed;
-        newspeed = speed - (FRAME_TIME_SEC * control * sv_waterfriction * ent->waterlevel);
-        if (newspeed < 0)
-            newspeed = 0;
+        control = max(speed, sv_stopspeed.value);
+        drop = FRAME_TIME_SEC * control * sv_waterfriction * ent->waterlevel;
+        newspeed = max(speed - drop, 0);
         newspeed /= speed;
         ent->velocity.z *= newspeed;
     }
@@ -791,17 +783,12 @@ static void SV_Physics_Step(edict_t *ent)
         if ((wasonground || (ent->flags & (FL_SWIM | FL_FLY))) && !(ent->monsterinfo.aiflags & AI_ALTERNATE_FLY)) {
             speed = Vec2_Length(Vec2_FromVec3(ent->velocity));
             if (speed) {
-                friction = sv_friction;
-
                 // Paril: lower friction for dead monsters
-                if (ent->deadflag)
-                    friction *= 0.5f;
+                friction = ent->deadflag ? sv_friction * 0.5f : sv_friction;
 
-                control = speed < sv_stopspeed.value ? sv_stopspeed.value : speed;
-                newspeed = speed - FRAME_TIME_SEC * control * friction;
-
-                if (newspeed < 0)
-                    newspeed = 0;
+                control = max(speed, sv_stopspeed.value);
+                drop = FRAME_TIME_SEC * control * friction;
+                newspeed = max(speed - drop, 0);
                 newspeed /= speed;
 
                 ent->velocity.x *= newspeed;

@@ -263,7 +263,8 @@ static void CG_DeltaPlayerstate(void)
     }
 
     if (!CG_PredictionEnabled()) {
-        if (ps->viewheight != ops->viewheight && !cg.teleported) {
+        // check for ducking
+        if (ps->viewheight != ops->viewheight) {
             cg.duck_time = cg.oldframe->servertime + DUCK_TIME;
             cg.duck_factor = (float)(ps->viewheight - ops->viewheight) / DUCK_TIME;
         }
@@ -732,11 +733,11 @@ static void CG_AddPacketEntities(void)
             }
 
             // optionally remove the glowing effect
-            if (cg_noglow.integer)
+            if (!cg_item_glow.integer)
                 renderfx &= ~RF_GLOW;
         }
 
-        if (effects & EF_BOB && !cg_nobob.integer) {
+        if (effects & EF_BOB && cg_item_bob.integer) {
             ent.origin.z += autobob;
             ent.oldorigin.z += autobob;
         }
@@ -944,7 +945,7 @@ static void CG_AddPacketEntities(void)
         ent_flags = renderfx & ~RF_TRANSLUCENT;
 
         // tracker effect is duplicated for linked models
-        if (IS_TRACKER(effects))
+        if ((effects & (EF_TRACKERTRAIL | EF_TRACKER)) == EF_TRACKERTRAIL)
             ent_flags |= RF_TRACKER;
 
         // custom alpha overrides any derived value

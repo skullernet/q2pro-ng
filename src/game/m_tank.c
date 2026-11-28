@@ -342,7 +342,7 @@ static void TankBlaster(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     bool blindfire = self->monsterinfo.aiflags & AI_MANUAL_STEERING;
 
@@ -383,7 +383,7 @@ static void TankRocket(edict_t *self)
     int                      rocketSpeed; // PGM
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     bool blindfire = self->monsterinfo.aiflags & AI_MANUAL_STEERING;
 
@@ -461,7 +461,7 @@ static void TankMachineGun(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     flash_number = MZ2_TANK_MACHINEGUN_1 + (self->s.frame - FRAME_attak406);
 

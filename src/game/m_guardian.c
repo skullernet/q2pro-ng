@@ -864,18 +864,17 @@ void SP_monster_guardian(edict_t *self)
 
     self->health = 2500 * st.health_multiplier;
     self->gib_health = -200;
+    self->mass = 1650;
 
     if (skill.integer >= 3 || coop.integer)
         self->health *= 2;
     else if (skill.integer == 2)
         self->health *= 1.5f;
 
-    self->monsterinfo.scale = MODEL_SCALE;
-
-    self->mass = 1650;
-
     self->pain = guardian_pain;
     self->die = guardian_die;
+
+    self->monsterinfo.scale = MODEL_SCALE;
     self->monsterinfo.stand = guardian_stand;
     self->monsterinfo.walk = guardian_walk;
     self->monsterinfo.run = guardian_run;

@@ -341,7 +341,7 @@ static void hover_fire_blaster(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     if (self->style)
         flash_number = MZ2_DAEDALUS_BLASTER_1 + (self->s.frame & 1);

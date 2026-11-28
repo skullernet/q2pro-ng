@@ -229,7 +229,7 @@ void ai_charge(edict_t *self, float dist)
     // This is put in there so monsters won't move towards the origin after killing
     // a tesla. This could be problematic, so keep an eye on it.
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     // PMM - save blindfire target
     if (visible(self, self->enemy))
@@ -567,7 +567,7 @@ static edict_t *AI_GetSoundClient(edict_t *self, bool direct)
         // too late
         gtime_t time = direct ? player->client->sound_entity_time : player->client->sound2_entity_time;
 
-        if (!(time >= (level.time - FRAME_TIME)))
+        if (time < level.time - FRAME_TIME)
             continue;
 
         // prefer the closest one we heard

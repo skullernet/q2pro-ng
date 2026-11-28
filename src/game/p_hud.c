@@ -191,7 +191,7 @@ void BeginIntermission(edict_t *targ)
     // [Paril-KEX] update game level entry
     G_UpdateLevelEntry();
 
-    if (strstr(level.changemap, "*")) {
+    if (strchr(level.changemap, '*')) {
         if (coop.integer) {
             FOR_EACH_PLAYER(client) {
                 // strip players of all keys between units
@@ -672,14 +672,12 @@ void G_SetStats(edict_t *ent)
             ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_EOU;
     }
 
-    if (level.intermissiontime || ent->client->awaiting_respawn) {
-        if (ent->client->awaiting_respawn || (level.intermission_eou || level.is_n64 || (deathmatch.integer && level.intermissiontime)))
-            ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_HIDE_HUD;
+    if (ent->client->awaiting_respawn)
+        ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_HIDE_HUD;
 
-        // N64 always merges into one screen on level ends
-        if (level.intermission_eou || level.is_n64 || (deathmatch.integer && level.intermissiontime))
-            ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_INTERMISSION;
-    }
+    // N64 always merges into one screen on level ends
+    if (level.intermissiontime && (level.intermission_eou || level.is_n64 || deathmatch.integer))
+        ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_INTERMISSION | LAYOUTS_HIDE_HUD;
 
     if (level.story_active)
         ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT | LAYOUTS_HIDE_CROSSHAIR;

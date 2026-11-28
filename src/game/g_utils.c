@@ -579,10 +579,13 @@ void G_PositionedSound(vec3_t origin, edict_t *ent, soundchan_t channel, int ind
 {
     uint32_t sound = G_EncodeSound(channel, index, volume, attenuation);
 
-    if (ent)
+    if (ent) {
+        // send entity number for channel override
         G_TempEntity(origin, EV_POSITIONED_SOUND, sound)->s.othernum = ent->s.number;
-    else
+    } else {
+        // ent can be NULL to send regular temp entity
         G_TempEntity(origin, EV_SOUND, sound);
+    }
 }
 
 void G_StartSound(edict_t *ent, soundchan_t channel, int index, float volume, float attenuation)
@@ -604,7 +607,7 @@ uint32_t G_EncodeSound(soundchan_t channel, int index, float volume, float atten
 {
     uint32_t vol, att;
 
-    if (index <= 0)
+    if (index < 1)
         return 0;
 
     Q_assert(index < MAX_SOUNDS);

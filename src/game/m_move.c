@@ -811,10 +811,7 @@ static bool SV_movestep(edict_t *ent, vec3_t move, bool relink, bool check)
 static vec3_t M_MoveDir(float yaw, float dist)
 {
     yaw = DEG2RAD(yaw);
-    return (vec3_t) {
-        .x = cosf(yaw) * dist,
-        .y = sinf(yaw) * dist
-    };
+    return Vec3(cosf(yaw) * dist, sinf(yaw) * dist, 0);
 }
 
 // check if a movement would succeed

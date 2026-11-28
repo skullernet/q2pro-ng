@@ -483,7 +483,7 @@ static void GunnerGrenade(edict_t *self)
     bool                    blindfire;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     // pmm
     blindfire = self->monsterinfo.aiflags & AI_MANUAL_STEERING;

@@ -228,9 +228,7 @@ Handles both ground friction and water friction
 */
 static void PM_Friction(void)
 {
-    float  speed, newspeed, control;
-    float  friction;
-    float  drop;
+    float   speed, control, drop, newspeed;
 
     speed = Vec3_Length(pml.velocity);
     if (speed < 1) {
@@ -243,9 +241,8 @@ static void PM_Friction(void)
 
     // apply ground friction
     if ((pm->groundentitynum != ENTITYNUM_NONE && !(pml.groundsurface_flags & SURF_SLICK)) || (pm->s->pm_flags & PMF_ON_LADDER)) {
-        friction = pmp->friction;
-        control = speed < pmp->stopspeed ? pmp->stopspeed : speed;
-        drop += control * friction * pml.frametime;
+        control = max(speed, pmp->stopspeed);
+        drop += control * pmp->friction * pml.frametime;
     }
 
     // apply water friction
@@ -253,12 +250,8 @@ static void PM_Friction(void)
         drop += speed * pmp->waterfriction * pm->waterlevel * pml.frametime;
 
     // scale the velocity
-    newspeed = speed - drop;
-    if (newspeed < 0)
-        newspeed = 0;
-    newspeed /= speed;
-
-    pml.velocity = Vec3_Scale(pml.velocity, newspeed);
+    newspeed = max(speed - drop, 0);
+    pml.velocity = Vec3_Scale(pml.velocity, newspeed / speed);
 }
 
 /*
@@ -281,26 +274,22 @@ static void PM_Accelerate(vec3_t wishdir, float wishspeed, float accel)
     addspeed = wishspeed - currentspeed;
     if (addspeed <= 0)
         return;
-    accelspeed = accel * pml.frametime * wishspeed;
-    if (accelspeed > addspeed)
-        accelspeed = addspeed;
+    accelspeed = accel * wishspeed * pml.frametime;
+    accelspeed = min(accelspeed, addspeed);
 
     pml.velocity = Vec3_MA(pml.velocity, accelspeed, wishdir);
 }
 
 static void PM_AirAccelerate(vec3_t wishdir, float wishspeed, float accel)
 {
-    float addspeed, accelspeed, currentspeed, wishspd = wishspeed;
+    float addspeed, accelspeed, currentspeed;
 
-    if (wishspd > 30)
-        wishspd = 30;
     currentspeed = Vec3_Dot(pml.velocity, wishdir);
-    addspeed = wishspd - currentspeed;
+    addspeed = min(wishspeed, 30) - currentspeed;
     if (addspeed <= 0)
         return;
     accelspeed = accel * wishspeed * pml.frametime;
-    if (accelspeed > addspeed)
-        accelspeed = addspeed;
+    accelspeed = min(accelspeed, addspeed);
 
     pml.velocity = Vec3_MA(pml.velocity, accelspeed, wishdir);
 }
@@ -464,12 +453,11 @@ static void PM_WaterMove(void)
 
     wishdir = Vec3_NormalizeLength(wishvel, &wishspeed);
 
-    if (wishspeed > pmp->maxspeed)
-        wishspeed = pmp->maxspeed;
+    wishspeed = min(wishspeed, pmp->maxspeed);
     wishspeed *= pmp->watermult;
 
-    if ((pm->s->pm_flags & PMF_DUCKED) && wishspeed > pmp->duckspeed)
-        wishspeed = pmp->duckspeed;
+    if (pm->s->pm_flags & PMF_DUCKED)
+        wishspeed = min(wishspeed, pmp->duckspeed);
 
     PM_Accelerate(wishdir, wishspeed, pmp->wateraccelerate);
 
@@ -499,9 +487,7 @@ static void PM_AirMove(void)
     // clamp to server defined max speed
     //
     maxspeed = (pm->s->pm_flags & PMF_DUCKED) ? pmp->duckspeed : pmp->maxspeed;
-
-    if (wishspeed > maxspeed)
-        wishspeed = maxspeed;
+    wishspeed = min(wishspeed, maxspeed);
 
     if (pm->s->pm_flags & PMF_ON_LADDER) {
         PM_Accelerate(wishdir, wishspeed, pmp->accelerate);
@@ -629,9 +615,8 @@ static void PM_CategorizePosition(void)
                 pm->s->pm_time = 0;
             }
 
+            // just hit the ground
             if (!(pm->s->pm_flags & PMF_ON_GROUND)) {
-                // just hit the ground
-
                 // [Paril-KEX]
                 if (PM_AllowTrickJump() && pml.velocity.z >= 100.0f && pml.groundplane.normal.z >= 0.9f && !(pm->s->pm_flags & PMF_DUCKED)) {
                     pm->s->pm_flags |= PMF_TIME_TRICK;
@@ -705,9 +690,8 @@ static void PM_CheckJump(void)
     pm->groundentitynum = ENTITYNUM_NONE;
     pm->s->pm_flags &= ~PMF_ON_GROUND;
 
+    pml.velocity.z = max(pml.velocity.z, 0);
     pml.velocity.z += pmp->jumpvel;
-    if (pml.velocity.z < pmp->jumpvel)
-        pml.velocity.z = pmp->jumpvel;
 }
 
 /*
@@ -815,31 +799,23 @@ PM_FlyMove
 */
 static void PM_FlyMove(void)
 {
-    float   speed, drop, friction, control, newspeed;
+    float   speed, control, drop, newspeed;
     float   currentspeed, addspeed, accelspeed;
     vec3_t  wishvel;
     vec3_t  wishdir;
     float   wishspeed;
 
     // friction
-
     speed = Vec3_Length(pml.velocity);
     if (speed < 1) {
         pml.velocity = vec3_origin;
     } else {
-        drop = 0;
-
-        friction = pmp->flyfriction; // extra friction
-        control = speed < pmp->flystopspeed ? pmp->flystopspeed : speed;
-        drop += control * friction * pml.frametime;
+        control = max(speed, pmp->flystopspeed);
+        drop = control * pmp->flyfriction * pml.frametime; // extra friction
 
         // scale the velocity
-        newspeed = speed - drop;
-        if (newspeed < 0)
-            newspeed = 0;
-        newspeed /= speed;
-
-        pml.velocity = Vec3_Scale(pml.velocity, newspeed);
+        newspeed = max(speed - drop, 0);
+        pml.velocity = Vec3_Scale(pml.velocity, newspeed / speed);
     }
 
     // accelerate
@@ -855,8 +831,7 @@ static void PM_FlyMove(void)
     //
     // clamp to server defined max speed
     //
-    if (wishspeed > pmp->maxspeed)
-        wishspeed = pmp->maxspeed;
+    wishspeed = min(wishspeed, pmp->maxspeed);
 
     // Paril: newer clients do this
     wishspeed *= 2;
@@ -866,8 +841,7 @@ static void PM_FlyMove(void)
 
     if (addspeed > 0) {
         accelspeed = pmp->accelerate * pml.frametime * wishspeed;
-        if (accelspeed > addspeed)
-            accelspeed = addspeed;
+        accelspeed = min(accelspeed, addspeed);
 
         pml.velocity = Vec3_MA(pml.velocity, accelspeed, wishdir);
     }
@@ -981,7 +955,7 @@ static void PM_DeadMove(void)
     // extra friction
 
     forward = Vec3_Length(pml.velocity);
-    forward -= 20;
+    forward -= 1200 * pml.frametime;
     if (forward <= 0) {
         pml.velocity = vec3_origin;
     } else {

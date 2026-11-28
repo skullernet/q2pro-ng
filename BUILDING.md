@@ -1,8 +1,8 @@
 Prerequisities
 --------------
 
-Q2PRO-ng requires a C11 compiler with GNU extensions support. Using recent
-version of GCC or Clang is strongly recommended.
+Q2PRO-ng requires a C11 compiler with GNU extensions support, such as recent
+version of GCC or Clang.
 
 For graphics output there are native Windows, X11 and Wayland backends, as well
 as generic SDL3 backend.

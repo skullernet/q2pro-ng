@@ -35,7 +35,7 @@ typedef enum {
     SVF_MONSTER             = BIT(2),       // only used by server as entity priority hint
     SVF_PLAYER              = BIT(3),       // treat as CONTENTS_PLAYER for collision
     SVF_PROJECTILE          = BIT(4),       // treat as CONTENTS_PROJECTILE for collision
-    SVF_HULL                = BIT(5),       // always clip to BSP model
+    SVF_HULL                = BIT(5),       // for triggers; always clip to BSP model
     SVF_BOT                 = BIT(6),
     SVF_RESPAWNING          = BIT(7),
     SVF_INSTANCED           = BIT(8),
@@ -141,13 +141,13 @@ typedef struct gclient_s gclient_t;
 typedef struct {
     bool            inuse;
     bool            linked;
-    int             linkcount;
-    int             areanum, areanum2;
+    uint32_t        linkcount;
+    uint32_t        areanum, areanum2;
     svflags_t       svflags;        // SVF_NOCLIENT, SVF_DEADMONSTER, SVF_MONSTER, etc
     box3_t          box, absbox;
     vec3_t          size;
     solid_t         solid;
-    int             ownernum;
+    uint32_t        ownernum;
     byte            clientmask[MAX_CLIENTS / CHAR_BIT];
 } entity_shared_t;
 

@@ -66,7 +66,7 @@ static void CG_LoadClientinfo(cg_clientinfo_t *ci, const char *s)
         ci->gender = GENDER_NEUTRAL;
 
     val = Info_ValueForKey(s, "skin");
-    BG_ParsePlayerSkin(model_name, skin_name, val, cg_noskins.integer);
+    BG_ParsePlayerSkin(model_name, skin_name, val, cg_no_skins.integer);
 
     // model file
     ci->model = trap_R_RegisterModel(va("players/%s/tris.md2", model_name));

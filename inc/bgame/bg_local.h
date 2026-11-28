@@ -56,6 +56,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 typedef enum {
 // generic parameters
+    // CS_NAME = 0,
     CS_CDTRACK = 1,
     CS_SKY,
     CS_STATUSBAR,
@@ -183,10 +184,12 @@ typedef enum : uint32_t {
     EFX_STEAM               = BIT(6),
 } morefx_t;
 
+// how long the event lasts before removing
+#define EVENT_TIME      Time_FromMsec(300)
+
 // entity_state_t->event values
 // entity events are for effects that take place relative
 // to an existing entities origin.  Very network efficient.
-// All muzzle flashes really should be converted to events...
 typedef enum {
     EV_NONE,
     EV_ITEM_RESPAWN,
@@ -229,6 +232,7 @@ typedef enum {
     EV_SPLASH_BLOOD,
     EV_SPLASH_ELECTRIC_N64,
 
+    // damage events
     EV_BLOOD,
     EV_MORE_BLOOD,
     EV_GREEN_BLOOD,
@@ -246,6 +250,7 @@ typedef enum {
     EV_WELDING_SPARKS,
     EV_TUNNEL_SPARKS,
 
+    // explosion events
     EV_EXPLOSION_PLAIN,
     EV_EXPLOSION1,
     EV_EXPLOSION1_NL,
@@ -463,6 +468,7 @@ typedef enum {
 
 // player_state->stats[] indexes
 typedef enum {
+    // STAT_FRAGS = 0,
     STAT_HEALTH_ICON = 1,
     STAT_HEALTH,
     STAT_AMMO_ICON,

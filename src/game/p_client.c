@@ -1343,6 +1343,7 @@ static void CopyToBodyQue(edict_t *ent)
     if (body->s.modelindex)
         G_TempEntity(body->s.origin, EV_BLOOD, 0);
 
+    // don't copy events, effects, renderfx, etc
     body->s.number = body - g_edicts;
     body->s.origin = ent->s.origin;
     body->s.old_origin = ent->s.origin;
@@ -1354,6 +1355,7 @@ static void CopyToBodyQue(edict_t *ent)
     body->s.scale = ent->s.scale;
     body->r.svflags = ent->r.svflags;
     body->r.solid = ent->r.solid;
+    body->r.box = ent->takedamage ? ent->r.box : box3_origin;
     body->clipmask = ent->clipmask;
     body->r.ownernum = ent->r.ownernum;
     body->movetype = ent->movetype;
@@ -1363,7 +1365,6 @@ static void CopyToBodyQue(edict_t *ent)
     body->avelocity = ent->avelocity;
     body->groundentity = ent->groundentity;
     body->groundentity_linkcount = ent->groundentity_linkcount;
-    body->r.box = ent->takedamage ? ent->r.box : box3_origin;
     body->die = body_die;
     body->takedamage = true;
 
@@ -1938,14 +1939,7 @@ static void G_SetLevelEntry(void)
         if (strstr(level, ".cin") || strstr(level, ".pcx"))
             continue;
 
-        size_t level_length;
-
-        const char *spawnpoint = strchr(level, '$');
-
-        if (spawnpoint)
-            level_length = spawnpoint - level;
-        else
-            level_length = strlen(level);
+        size_t level_length = Q_strchrnul(level, '$') - level;
 
         // make an entry for this level that we may or may not visit
         level_entry_t *found_entry = NULL;

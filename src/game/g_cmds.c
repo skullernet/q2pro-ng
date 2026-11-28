@@ -180,8 +180,10 @@ static void Cmd_Give_f(edict_t *ent, cmdflags_t flags)
                 continue;
             Add_Ammo(ent, it, 1000);
         }
-        if (!give_all)
+        if (!give_all) {
+            G_CheckPowerArmor(ent);
             return;
+        }
     }
 
     if (give_all || Q_strcasecmp(name, "armor") == 0) {
@@ -254,6 +256,8 @@ static void Cmd_Give_f(edict_t *ent, cmdflags_t flags)
     } else {
         SpawnAndGiveItem(ent, index);
     }
+
+    G_CheckPowerArmor(ent);
 }
 
 /*
@@ -1586,7 +1590,7 @@ q_exported void G_ClientCommand(int clientnum)
     }
 
     if (cmd->flags & SP_ONLY && game.maxclients > 1) {
-        G_ClientPrintf(ent, PRINT_HIGH, "Only possible in single player\n");
+        G_ClientPrintf(ent, PRINT_HIGH, "This command only works in single player.\n");
         return;
     }
 

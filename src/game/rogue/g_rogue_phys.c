@@ -65,8 +65,7 @@ void SV_Physics_NewToss(edict_t *ent)
     else // use ground friction
         newspeed = speed - (sv_friction * 6);
 
-    if (newspeed < 0)
-        newspeed = 0;
+    newspeed = max(newspeed, 0);
     newspeed /= speed;
     ent->velocity = Vec3_Scale(ent->velocity, newspeed);
 
@@ -76,7 +75,7 @@ void SV_Physics_NewToss(edict_t *ent)
     G_TouchTriggers(ent, old_origin);
 
     // check for water transition
-    wasinwater = (ent->watertype & MASK_WATER);
+    wasinwater = ent->watertype & MASK_WATER;
     ent->watertype = trap_PointContents(ent->s.origin);
     isinwater = ent->watertype & MASK_WATER;
 

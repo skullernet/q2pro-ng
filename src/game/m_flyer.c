@@ -373,7 +373,7 @@ static void flyer_fire(edict_t *self, int type)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     if (self->style)
         flash_number = MZ2_ROTFLYER_BLASTER_1 + type;

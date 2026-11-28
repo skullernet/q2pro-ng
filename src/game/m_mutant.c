@@ -381,6 +381,7 @@ static bool mutant_check_jump(edict_t *self)
     // if we're not trying to avoid a melee, then don't jump
     if (distance < 100 && self->monsterinfo.melee_debounce_time <= level.time)
         return false;
+
     // only use it to close distance gaps
     if (distance > 265)
         return false;

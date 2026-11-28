@@ -132,8 +132,8 @@ begin effects
     title "Effects Setup"
     values "dynamic lighting" gl_dynamic "no" "yes" "only switchable"
     values "entity cel-shading" gl_celshading no 1x 2x 3x
-    toggle "entity glowing" cg_noglow ~
-    toggle "entity bobbing" cg_nobob ~
+    toggle "item glowing" cg_item_glow
+    toggle "item bobbing" cg_item_bob
     toggle "flares" cg_flares
     toggle "muzzle flashes" cg_muzzleflashes
     values "hit markers" cg_hit_markers "no" "yes" "silent"

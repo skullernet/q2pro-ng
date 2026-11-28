@@ -365,7 +365,7 @@ static bool fiend_check_jump(edict_t *self)
     float   distance;
 
     // don't jump if there's no way we can reach standing height
-    if (self->r.absbox.mins.z + 150 < self->enemy->r.absbox.mins.z)
+    if (self->r.absbox.mins.z + 125 < self->enemy->r.absbox.mins.z)
         return false;
 
     dir = Vec3_Sub(self->s.origin, self->enemy->s.origin);
@@ -376,7 +376,7 @@ static bool fiend_check_jump(edict_t *self)
         return false;
 
     // only use it to close distance gaps
-    if (distance > 265)
+    if (distance > (self->style == Strogg ? 800 : 265))
         return false;
 
     return self->monsterinfo.attack_finished < level.time;

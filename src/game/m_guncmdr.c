@@ -765,7 +765,7 @@ static void GunnerCmdrFire(edict_t *self)
     monster_muzzleflash_id_t flash_number;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     if (self->s.frame >= FRAME_c_attack401 && self->s.frame <= FRAME_c_attack505)
         flash_number = MZ2_GUNCMDR_CHAINGUN_2;
@@ -854,7 +854,7 @@ static void GunnerCmdrGrenade(edict_t *self)
     bool                    blindfire;
 
     if (!self->enemy || !self->enemy->r.inuse) // PGM
-        return;                              // PGM
+        return;                                // PGM
 
     // pmm
     blindfire = self->monsterinfo.aiflags & AI_MANUAL_STEERING;
