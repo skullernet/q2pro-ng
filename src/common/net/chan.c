@@ -496,7 +496,7 @@ Netchan_ShouldUpdate
 */
 bool Netchan_ShouldUpdate(const netchan_t *chan)
 {
-    return chan->message.cursize
+    return (!chan->reliable_length && chan->message.cursize)
         || chan->reliable_ack_pending
         || chan->fragment_out.cursize
         || com_localTime - chan->last_sent > Time_FromSec(1);

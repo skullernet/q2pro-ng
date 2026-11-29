@@ -339,28 +339,20 @@ finish:
 ==================
 SV_SendAsyncPackets
 
-If the client is just connecting, it is pointless to wait another 100ms
-before sending next command and/or reliable acknowledge, send it as soon
-as client rate limit allows.
-
-For spawned clients, this is not used, as we are forced to send svc_frame
-packets synchronously with game DLL ticks.
+Handles sending of packets to connecting clients and zombies.
+Also sends fragments to spawned clients.
 ==================
 */
 void SV_SendAsyncPackets(void)
 {
-    bool        retransmit;
     client_t    *client;
-    netchan_t   *netchan;
     int         cursize;
 
     FOR_EACH_CLIENT(client) {
-        netchan = &client->netchan;
-
         // if the reliable message overflowed,
         // drop the client (should never happen)
-        if (netchan->message.overflowed) {
-            SZ_Clear(&netchan->message);
+        if (client->netchan.message.overflowed) {
+            SZ_Clear(&client->netchan.message);
             SV_DropClient(client, "reliable message overflowed");
             continue;
         }
@@ -371,8 +363,8 @@ void SV_SendAsyncPackets(void)
         }
 
         // make sure all fragments are transmitted first
-        if (netchan->fragment_pending) {
-            cursize = Netchan_TransmitNextFragment(netchan);
+        if (client->netchan.fragment_pending) {
+            cursize = Netchan_TransmitNextFragment(&client->netchan);
             SV_DPrintf(2, "%s: frag: %d\n", client->name, cursize);
             SV_CalcSendTime(client, cursize);
             continue;
@@ -383,17 +375,9 @@ void SV_SendAsyncPackets(void)
             continue;
         }
 
-        // see if it's time to resend a (possibly dropped) packet
-        retransmit = (com_localTime - netchan->last_sent > Time_FromSec(1));
-
-        // don't write new reliables if not yet acknowledged
-        if (netchan->reliable_length && !retransmit && client->state != cs_zombie) {
-            continue;
-        }
-
-        if (netchan->message.cursize || netchan->reliable_ack_pending ||
-            netchan->reliable_length || retransmit) {
-            cursize = Netchan_Transmit(netchan, 0, NULL, 1);
+        // send another packet if needed
+        if (Netchan_ShouldUpdate(&client->netchan)) {
+            cursize = Netchan_Transmit(&client->netchan, 0, NULL, 1);
             SV_DPrintf(2, "%s: send: %d\n", client->name, cursize);
             SV_CalcSendTime(client, cursize);
         }

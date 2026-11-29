@@ -518,7 +518,7 @@ uint32_t Com_SlowRand(void)
     static uint32_t com_rand_base;
     static uint32_t com_rand_seed;
     static uint32_t com_rand_frame;
-    uint32_t period = (com_localTime2 >> 14) & 1;
+    uint32_t period = (com_localTime >> 14) & 1;
 
     // see if it's time to reseed
     if (com_rand_period != period) {

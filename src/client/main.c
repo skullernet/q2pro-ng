@@ -1897,7 +1897,7 @@ static void CL_MeasureStats(void)
     float d;
     int i;
 
-    if (com_localTime - cls.measure.time < Time_FromSec(1)) {
+    if (cls.realtime - cls.measure.time < Time_FromSec(1)) {
         return;
     }
 
@@ -1922,7 +1922,7 @@ static void CL_MeasureStats(void)
         cls.measure.ping = k ? Time_ToMsec(ping / k) : 0;
     }
 
-    d = Time_ToSec(com_localTime - cls.measure.time);
+    d = Time_ToSec(cls.realtime - cls.measure.time);
 
     // measure main/refresh frame counts
     for (i = 0; i < 4; i++) {
@@ -1930,7 +1930,7 @@ static void CL_MeasureStats(void)
         cls.measure.frames[i] = 0;
     }
 
-    cls.measure.time = com_localTime;
+    cls.measure.time = cls.realtime;
 }
 
 static void CL_CheckTimeout(void)

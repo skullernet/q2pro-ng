@@ -117,7 +117,6 @@ const char  com_version_string[] =
 unsigned    com_framenum;
 gtime_t     com_eventTime;
 gtime_t     com_localTime;
-gtime_t     com_localTime2;
 gtime_t     com_serverTime;
 bool        com_initialized;
 time_t      com_startTime;
@@ -1083,8 +1082,7 @@ void Qcommon_Frame(void)
     }
 
     // run local time
-    com_localTime += delta;
-    com_localTime2 += delta_s;
+    com_localTime += delta_s;
     com_framenum++;
 
 #if USE_CLIENT
