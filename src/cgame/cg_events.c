@@ -1333,13 +1333,13 @@ void CG_EntityEffects(cg_entity_t *cent)
     if (s->effects & EF_TELEPORTER)
         CG_TeleporterParticles(s->origin);
 
-    if (s->morefx & EFX_TELEPORTER2)
+    if (s->effects & EF_TELEPORTER2)
         CG_TeleporterParticles2(s->origin);
 
-    if (s->morefx & EFX_BARREL_EXPLODING)
+    if (s->effects & EF_BARREL_EXPLODING)
         CG_BarrelExplodingParticles(s->origin);
 
-    if (s->morefx & EFX_STEAM) {
+    if (s->effects & EF_STEAM) {
         uint32_t param = s->skinnum;
         int color = (param >> 8) & 0xff;
         int count = (param >> 16) & 0xff;

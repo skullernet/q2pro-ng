@@ -121,68 +121,65 @@ typedef enum : uint32_t {
 // that happen constantly on the given entity.
 // An entity that has effects will be sent to the client
 // even if it has a zero index model.
-typedef enum : uint32_t {
-    EF_NONE             = 0U,
-    EF_ROTATE           = BIT(0),   // rotate (bonus items)
-    EF_GIB              = BIT(1),   // leave a trail
-    EF_BOB              = BIT(2),   // used by KEX
-    EF_BLASTER          = BIT(3),   // redlight + trail
-    EF_ROCKET           = BIT(4),   // redlight + trail
-    EF_GRENADE          = BIT(5),
-    EF_HYPERBLASTER     = BIT(6),
-    EF_BFG              = BIT(7),
-    EF_COLOR_SHELL      = BIT(8),
-    EF_POWERSCREEN      = BIT(9),
-    EF_ANIM01           = BIT(10),  // automatically cycle between frames 0 and 1 at 2 hz
-    EF_ANIM23           = BIT(11),  // automatically cycle between frames 2 and 3 at 2 hz
-    EF_ANIM_ALL         = BIT(12),  // automatically cycle through all frames at 2hz
-    EF_ANIM_ALLFAST     = BIT(13),  // automatically cycle through all frames at 10hz
-    EF_FLIES            = BIT(14),
-    EF_QUAD             = BIT(15),
-    EF_PENT             = BIT(16),
-    EF_TELEPORTER       = BIT(17),  // particle fountain
-    EF_FLAG1            = BIT(18),
-    EF_FLAG2            = BIT(19),
+typedef enum : uint64_t {
+    EF_NONE             = 0ULL,
+    EF_ROTATE           = BIT_ULL(0),   // rotate (bonus items)
+    EF_GIB              = BIT_ULL(1),   // leave a trail
+    EF_BOB              = BIT_ULL(2),   // used by KEX
+    EF_BLASTER          = BIT_ULL(3),   // redlight + trail
+    EF_ROCKET           = BIT_ULL(4),   // redlight + trail
+    EF_GRENADE          = BIT_ULL(5),
+    EF_HYPERBLASTER     = BIT_ULL(6),
+    EF_BFG              = BIT_ULL(7),
+    EF_COLOR_SHELL      = BIT_ULL(8),
+    EF_POWERSCREEN      = BIT_ULL(9),
+    EF_ANIM01           = BIT_ULL(10),  // automatically cycle between frames 0 and 1 at 2 hz
+    EF_ANIM23           = BIT_ULL(11),  // automatically cycle between frames 2 and 3 at 2 hz
+    EF_ANIM_ALL         = BIT_ULL(12),  // automatically cycle through all frames at 2hz
+    EF_ANIM_ALLFAST     = BIT_ULL(13),  // automatically cycle through all frames at 10hz
+    EF_FLIES            = BIT_ULL(14),
+    EF_QUAD             = BIT_ULL(15),
+    EF_PENT             = BIT_ULL(16),
+    EF_TELEPORTER       = BIT_ULL(17),  // particle fountain
+    EF_FLAG1            = BIT_ULL(18),
+    EF_FLAG2            = BIT_ULL(19),
 
 //RAFAEL
-    EF_IONRIPPER        = BIT(20),
-    EF_GREENGIB         = BIT(21),
-    EF_BLUEHYPERBLASTER = BIT(22),
-    EF_SPINNINGLIGHTS   = BIT(23),
-    EF_PLASMA           = BIT(24),
-    EF_TRAP             = BIT(25),
+    EF_IONRIPPER        = BIT_ULL(20),
+    EF_GREENGIB         = BIT_ULL(21),
+    EF_BLUEHYPERBLASTER = BIT_ULL(22),
+    EF_SPINNINGLIGHTS   = BIT_ULL(23),
+    EF_PLASMA           = BIT_ULL(24),
+    EF_TRAP             = BIT_ULL(25),
 //RAFAEL
 
 //ROGUE
-    EF_TRACKER          = BIT(26),
-    EF_DOUBLE           = BIT(27),
-    EF_SPHERETRANS      = BIT(28),
-    EF_TAGTRAIL         = BIT(29),
-    EF_HALF_DAMAGE      = BIT(30),
-    EF_TRACKERTRAIL     = BIT(31),
+    EF_TRACKER          = BIT_ULL(26),
+    EF_DOUBLE           = BIT_ULL(27),
+    EF_SPHERETRANS      = BIT_ULL(28),
+    EF_TAGTRAIL         = BIT_ULL(29),
+    EF_HALF_DAMAGE      = BIT_ULL(30),
+    EF_TRACKERTRAIL     = BIT_ULL(31),
 //ROGUE
+
+//KEX
+    EF_DUALFIRE         = BIT_ULL(32),
+    EF_HOLOGRAM         = BIT_ULL(33),
+    EF_FLASHLIGHT       = BIT_ULL(34),
+    EF_BARREL_EXPLODING = BIT_ULL(35),
+    EF_TELEPORTER2      = BIT_ULL(36),
+    EF_GRENADE_LIGHT    = BIT_ULL(37),
+//KEX
+
+//NG
+    EF_STEAM            = BIT_ULL(40),
+//NG
 
     EF_TRAIL_MASK       = EF_ROCKET | EF_BLASTER | EF_HYPERBLASTER | EF_GIB | EF_GRENADE |
                           EF_FLIES | EF_BFG | EF_TRAP | EF_FLAG1 | EF_FLAG2 | EF_TAGTRAIL |
                           EF_TRACKERTRAIL | EF_TRACKER | EF_GREENGIB | EF_IONRIPPER |
                           EF_BLUEHYPERBLASTER | EF_PLASMA,
-
-    EF_SHELL_MASK       = EF_COLOR_SHELL | EF_PENT | EF_QUAD | EF_DOUBLE | EF_HALF_DAMAGE,
 } effects_t;
-
-// entity_state_t->morefx flags
-typedef enum : uint32_t {
-//KEX
-    EFX_NONE                = 0U,
-    EFX_DUALFIRE            = BIT(0),
-    EFX_HOLOGRAM            = BIT(1),
-    EFX_FLASHLIGHT          = BIT(2),
-    EFX_BARREL_EXPLODING    = BIT(3),
-    EFX_TELEPORTER2         = BIT(4),
-    EFX_GRENADE_LIGHT       = BIT(5),
-//KEX
-    EFX_STEAM               = BIT(6),
-} morefx_t;
 
 // how long the event lasts before removing
 #define EVENT_TIME      Time_FromMsec(300)

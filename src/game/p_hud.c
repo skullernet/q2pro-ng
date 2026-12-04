@@ -64,7 +64,6 @@ void MoveClientToIntermission(edict_t *ent)
     ent->s.modelindex3 = 0;
     ent->s.modelindex4 = 0;
     ent->s.effects = EF_NONE;
-    ent->s.morefx = EFX_NONE;
     ent->s.sound = 0;
     ent->r.solid = SOLID_NOT;
     ent->movetype = MOVETYPE_NOCLIP;

@@ -461,7 +461,7 @@ void fire_grenade(edict_t *self, vec3_t start, vec3_t aimdir, int damage, int sp
             grenade->s.modelindex = G_ModelIndex("models/objects/grenade/tris.md2");
         grenade->nextthink = level.time + timer;
         grenade->think = Grenade_Explode;
-        grenade->s.morefx |= EFX_GRENADE_LIGHT;
+        grenade->s.effects |= EF_GRENADE_LIGHT;
     } else {
         grenade->s.modelindex = G_ModelIndex("models/objects/grenade4/tris.md2");
         grenade->s.angles = vectoangles(grenade->velocity);

@@ -6,12 +6,12 @@
 typedef enum {
     F_IGNORE,
     F_INT,
+    F_INT64,
     F_BOOL,
     F_FLOAT,
     F_LSTRING,
     F_VECTOR,
     F_ANGLEHACK,
-    F_EFFECTS,
     F_COLOR,
     F_L10N_STRING,
     F_POWER_ARMOR,
@@ -693,8 +693,8 @@ static const spawn_field_t entity_fields[] = {
     { "mangle", 0, F_IGNORE }, // editor field
     { "dead_frame", FOFS(monsterinfo.start_frame), F_INT }, // [Paril-KEX]
     { "frame", FOFS(s.frame), F_INT },
-    { "effects", FOFS(s.effects), F_EFFECTS },  // protocol specific crap
-    { "renderfx", FOFS(s.renderfx), F_INT },    // protocol specific crap
+    { "effects", FOFS(s.effects), F_INT64 }, // protocol specific crap
+    { "renderfx", FOFS(s.renderfx), F_INT }, // protocol specific crap
 
     // [Paril-KEX] fog keys
     { "fog_color", FOFS(fog.color), F_VECTOR },
@@ -1015,7 +1015,6 @@ static float ED_ParseAttenuation(const char *value)
 
 static void ED_LoadField(const spawn_field_t *f, const char *value, byte *b)
 {
-    uint64_t l;
     vec3_t *v;
 
     // found it
@@ -1041,10 +1040,8 @@ static void ED_LoadField(const spawn_field_t *f, const char *value, byte *b)
         v->yaw = Q_atof(value);
         v->roll = 0;
         break;
-    case F_EFFECTS:
-        l = strtoull(value, NULL, 10);
-        *(uint32_t *)(b + FOFS(s.effects)) = l;
-        *(uint32_t *)(b + FOFS(s.morefx)) = l >> 32;
+    case F_INT64:
+        *(uint64_t *)(b + f->ofs) = strtoull(value, NULL, 10);
         break;
     case F_BOOL:
         *(bool *)(b + f->ofs) = Q_atoi(value);

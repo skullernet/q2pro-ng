@@ -21,7 +21,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "common/protocol.h"
 #include "common/sizebuf.h"
 #include "common/math.h"
-#include <assert.h>
 
 /*
 ==============================================================================
@@ -292,8 +291,9 @@ typedef struct {
 typedef enum {
     NETF_FLOAT = 0,
     NETF_LEB   = -1,
-    NETF_ANGLE = -2,
-    NETF_COLOR = -3,
+    NETF_LEB64 = -2,
+    NETF_ANGLE = -3,
+    NETF_COLOR = -4,
 } netfield_kind_t;
 
 #define NETF(f, bits)  { #f, offsetof(entity_state_t, f), bits }
@@ -310,10 +310,10 @@ static const netfield_t entity_state_fields[] = {
     NETF(modelindex3, MODELINDEX_BITS),
     NETF(modelindex4, MODELINDEX_BITS),
     NETF(skinnum, NETF_LEB),
-    NETF(effects, NETF_LEB),
+    NETF(othernum, ENTITYNUM_BITS),
+    NETF(effects, NETF_LEB64),
     NETF(renderfx, NETF_LEB),
     NETF(solid, NETF_LEB),
-    NETF(morefx, NETF_LEB),
     NETF(frame, NETF_LEB),
     NETF(old_frame, NETF_LEB),
     NETF(sound, NETF_LEB),
@@ -328,7 +328,6 @@ static const netfield_t entity_state_fields[] = {
     NETF(event_param[3], NETF_LEB),
     NETF(alpha, NETF_FLOAT),
     NETF(scale, NETF_FLOAT),
-    NETF(othernum, ENTITYNUM_BITS),
 };
 
 static const netfield_t old_origin_fields[] = {
@@ -336,8 +335,6 @@ static const netfield_t old_origin_fields[] = {
     NETF(old_origin.y, NETF_FLOAT),
     NETF(old_origin.z, NETF_FLOAT),
 };
-
-static_assert(sizeof(entity_state_t) / sizeof(uint32_t) == q_countof(entity_state_fields) + q_countof(old_origin_fields) + 1, "Bad entity_state_fields size");
 
 static unsigned entity_state_counts[q_countof(entity_state_fields)];
 
@@ -357,6 +354,9 @@ static int MSG_CountDeltaMaxBits(const netfield_t *f, int n)
         case NETF_LEB:
             bits += 4 * 9;
             break;
+        case NETF_LEB64:
+            bits += 8 * 9;
+            break;
         case NETF_ANGLE:
             bits += 16;
             break;
@@ -372,15 +372,15 @@ static int MSG_CountDeltaMaxBits(const netfield_t *f, int n)
     return bits;
 }
 
-static int MSG_CountDeltaFields(const netfield_t *f, int n, const void *from, const void *to, unsigned *counts)
+static int MSG_CountDeltaFields(const netfield_t *field, int n, const void *from, const void *to, unsigned *counts)
 {
     int nc = 0;
 
-    for (int i = 0; i < n; i++, f++) {
-        uint32_t from_v = Q_RN32((const byte *)from + f->offset);
-        uint32_t to_v   = Q_RN32((const byte *)to   + f->offset);
+    for (int i = 0; i < n; i++, field++) {
+        const void *f = (const byte *)from + field->offset;
+        const void *t = (const byte *)to   + field->offset;
 
-        if (from_v == to_v)
+        if (!memcmp(f, t, field->bits == NETF_LEB64 ? 8 : 4))
             continue;
 
         counts[i]++;
@@ -393,10 +393,8 @@ static int MSG_CountDeltaFields(const netfield_t *f, int n, const void *from, co
 #define FLOAT_INT_BITS  14
 #define FLOAT_INT_BIAS  (1 << (FLOAT_INT_BITS - 1))
 
-static void MSG_WriteFloat(uint32_t to_v)
+static void MSG_WriteFloat(float f_val)
 {
-    float f_val = LongAsFloat(to_v);
-
     if (f_val == 0.0f) {
         MSG_WriteBit(0);
         return;
@@ -408,38 +406,41 @@ static void MSG_WriteFloat(uint32_t to_v)
         MSG_WriteBits(f_val, -FLOAT_INT_BITS);
     } else {
         MSG_WriteBit(0);
-        MSG_WriteBits(to_v, 32);
+        MSG_WriteBits(FloatAsLong(f_val), 32);
     }
 }
 
-static void MSG_WriteDeltaFields(const netfield_t *f, int n, const void *from, const void *to)
+static void MSG_WriteDeltaFields(const netfield_t *field, int n, const void *from, const void *to)
 {
-    for (int i = 0; i < n; i++, f++) {
-        uint32_t from_v = Q_RN32((const byte *)from + f->offset);
-        uint32_t to_v   = Q_RN32((const byte *)to   + f->offset);
+    for (int i = 0; i < n; i++, field++) {
+        const void *f = (const byte *)from + field->offset;
+        const void *t = (const byte *)to   + field->offset;
 
-        if (from_v == to_v) {
+        if (!memcmp(f, t, field->bits == NETF_LEB64 ? 8 : 4)) {
             MSG_WriteBit(0);    // not changed
             continue;
         }
 
         MSG_WriteBit(1);
 
-        switch (f->bits) {
+        switch (field->bits) {
         case NETF_FLOAT:
-            MSG_WriteFloat(to_v);
+            MSG_WriteFloat(*(float *)t);
             break;
         case NETF_LEB:
-            MSG_WriteLeb32(to_v);
+            MSG_WriteLeb32(*(uint32_t *)t);
+            break;
+        case NETF_LEB64:
+            MSG_WriteLeb64(*(uint64_t *)t);
             break;
         case NETF_ANGLE:
-            MSG_WriteBits(ANGLE2SHORT(LongAsFloat(to_v)), -16);
+            MSG_WriteBits(ANGLE2SHORT(*(float *)t), -16);
             break;
         case NETF_COLOR:
-            MSG_WriteBits(Q_clip_uint8(LongAsFloat(to_v) * 255), 8);
+            MSG_WriteBits(Q_clip_uint8(*(float *)t * 255), 8);
             break;
         default:
-            MSG_WriteBits(to_v, f->bits);
+            MSG_WriteBits(*(uint32_t *)t, field->bits);
             break;
         }
     }
@@ -568,8 +569,6 @@ static const netfield_t player_state_fields[] = {
     NETF(heightfog.density, NETF_FLOAT),
     NETF(heightfog.falloff, NETF_FLOAT),
 };
-
-static_assert(sizeof(player_state_t) / sizeof(uint32_t) == q_countof(player_state_fields) + MAX_AMMO + MAX_STATS, "Bad player_state_fields size");
 
 static unsigned player_state_counts[q_countof(player_state_fields)];
 
@@ -851,50 +850,51 @@ uint64_t MSG_ReadLeb64(void)
     return v;
 }
 
-static uint32_t MSG_ReadFloat(void)
+static float MSG_ReadFloat(void)
 {
     if (MSG_ReadBit()) {
         if (MSG_ReadBit())
-            return FloatAsLong(MSG_ReadBits(-FLOAT_INT_BITS));
+            return MSG_ReadBits(-FLOAT_INT_BITS);
         else
-            return MSG_ReadBits(32);
+            return LongAsFloat(MSG_ReadBits(32));
     } else {
-        return FloatAsLong(0.0f);
+        return 0.0f;
     }
 }
 
 static void MSG_ReadDeltaFields(const netfield_t *f, int n, void *to)
 {
     for (int i = 0; i < n; i++, f++) {
-        uint32_t to_v;
-
         if (!MSG_ReadBit())
             continue;
 
+        void *t = (byte *)to + f->offset;
         switch (f->bits) {
         case NETF_FLOAT:
-            to_v = MSG_ReadFloat();
-            SHOWNET(3, "%s:%g ", f->name, LongAsFloat(to_v));
+            *(float *)t = MSG_ReadFloat();
+            SHOWNET(3, "%s:%g ", f->name, *(float *)t);
             break;
         case NETF_LEB:
-            to_v = MSG_ReadLeb32();
-            SHOWNET(3, to_v > 1023 ? "%s:%#x " : "%s:%d ", f->name, to_v);
+            *(uint32_t *)t = MSG_ReadLeb32();
+            SHOWNET(3, *(uint32_t *)t > 1023 ? "%s:%#x " : "%s:%d ", f->name, *(uint32_t *)t);
+            break;
+        case NETF_LEB64:
+            *(uint64_t *)t = MSG_ReadLeb64();
+            SHOWNET(3, *(uint64_t *)t > 1023 ? "%s:%#"PRIx64" " : "%s:%"PRId64" ", f->name, *(uint64_t *)t);
             break;
         case NETF_ANGLE:
-            to_v = FloatAsLong(SHORT2ANGLE(MSG_ReadBits(-16)));
-            SHOWNET(3, "%s:%g ", f->name, LongAsFloat(to_v));
+            *(float *)t = SHORT2ANGLE(MSG_ReadBits(-16));
+            SHOWNET(3, "%s:%g ", f->name, *(float *)t);
             break;
         case NETF_COLOR:
-            to_v = FloatAsLong(MSG_ReadBits(8) / 255.0f);
-            SHOWNET(3, "%s:%g ", f->name, LongAsFloat(to_v));
+            *(float *)t = MSG_ReadBits(8) / 255.0f;
+            SHOWNET(3, "%s:%g ", f->name, *(float *)t);
             break;
         default:
-            to_v = MSG_ReadBits(f->bits);
-            SHOWNET(3, "%s:%d ", f->name, to_v);
+            *(uint32_t *)t = MSG_ReadBits(f->bits);
+            SHOWNET(3, "%s:%d ", f->name, *(uint32_t *)t);
             break;
         }
-
-        Q_WN32((byte *)to + f->offset, to_v);
     }
 }
 

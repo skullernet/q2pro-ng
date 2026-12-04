@@ -1797,10 +1797,18 @@ typedef enum : uint32_t {
     RF_LOW_PRIORITY     = BIT(24),
     RF_NO_LOD           = BIT(25),
     RF_STAIR_STEP       = BIT(26),  // unused (see EV_STAIR_STEP)
-
     RF_FLARE_LOCK_ANGLE = RF_MINLIGHT,
     RF_BEAM_LIGHTNING   = RF_BEAM | RF_GLOW,
 //KEX
+
+//NG
+    RF_TRACKER          = RF_CASTSHADOW,    // no light
+    RF_FOVHACK          = RF_STAIR_STEP,    // for RF_WEAPONMODEL, custom fov
+    RF_LEFTHAND         = RF_USE_DISGUISE,  // for RF_WEAPONMODEL, mirror on x axis
+//NG
+
+    RF_SHELL_MASK       = RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE |
+                          RF_SHELL_DOUBLE | RF_SHELL_HALF_DAM | RF_SHELL_LITE_GREEN,
 } renderfx_t;
 
 // player_state_t->refdef flags
@@ -1876,12 +1884,10 @@ typedef enum {
 
 #define MAX_DAMAGE_INDICATORS   4
 
-// all entity_state_t and player_state_t fields must be 32-bit.
-// when adding more fields, add them to common/msg.c too!
-
 // entity_state_t is the information conveyed from the server
 // in an update message about entities that the client will
 // need to render in some way
+// when adding more fields, add them to common/msg.c too!
 typedef struct {
     uint32_t    number;         // edict index
 
@@ -1892,7 +1898,8 @@ typedef struct {
     uint32_t    modelindex2, modelindex3, modelindex4;  // weapons, CTF flags, etc
     uint32_t    frame, old_frame;
     uint32_t    skinnum;
-    uint32_t    effects;
+    uint32_t    othernum;   // other entity number
+    uint64_t    effects;
     uint32_t    renderfx;
     uint32_t    solid;      // for client side prediction,
                             // gi.linkentity sets this properly
@@ -1902,10 +1909,8 @@ typedef struct {
                                    // are automatically cleared each frame
     uint32_t    event_param[MAX_EVENTS];
     uint32_t    event_sequence;
-    uint32_t    morefx;
     float       alpha;
     float       scale;
-    uint32_t    othernum;
 } entity_state_t;
 
 //==============================================
@@ -1926,6 +1931,7 @@ typedef struct {
 } player_heightfog_t;
 
 // player_state_t is the information needed to render a view.
+// when adding more fields, add them to common/msg.c too!
 typedef struct {
     // if any part of the game code modifies these fields, it
     // will result in a prediction error of some degree.
@@ -1939,7 +1945,7 @@ typedef struct {
                                 // changed by spawns, rotating objects, and teleporters
 
     // these fields do not need to be communicated bit-precise
-    uint32_t    clientnum;      // current POV number
+    uint32_t    clientnum;      // current POV entity number
 
     vec3_t      viewangles;     // for fixed views
     int32_t     viewheight;

@@ -1747,7 +1747,6 @@ void PutClientInServer(edict_t *ent)
 
     // clear entity state values
     ent->s.effects = EF_NONE;
-    ent->s.morefx = EFX_NONE;
     ent->s.modelindex = MODELINDEX_PLAYER;  // will use the skin specified model
     ent->s.modelindex2 = MODELINDEX_PLAYER; // custom gun model
     // sknum is player num and weapon number

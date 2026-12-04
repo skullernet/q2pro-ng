@@ -174,7 +174,7 @@ static void setup_lights(void)
 
 static void setup_color(void)
 {
-    uint64_t flags = glr.ent->e.flags;
+    renderfx_t flags = glr.ent->e.flags;
     vec3_t color;
 
     memset(&glr.lightpoint, 0, sizeof(glr.lightpoint));
@@ -312,7 +312,7 @@ static void draw_alias_mesh(const uint16_t *indices, int num_indices,
 {
     glStateBits_t state;
     const image_t *skin;
-    const uint64_t flags = glr.ent->e.flags;
+    const renderfx_t flags = glr.ent->e.flags;
 
     c.trisDrawn += num_indices / 3;
 

@@ -115,7 +115,6 @@ edict_t *ThrowGibEx(edict_t *self, const char *gibname, int damage, gib_type_t t
     gib->r.svflags &= ~SVF_MONSTER;
     gib->clipmask = MASK_SOLID;
     gib->s.effects = EF_NONE;
-    gib->s.morefx = EFX_NONE;
     gib->s.renderfx = RF_LOW_PRIORITY;
     gib->s.renderfx |= RF_NOSHADOW;
     if (!(type & GIB_DEBRIS)) {
@@ -946,7 +945,7 @@ void THINK(barrel_burn)(edict_t *self)
     if (level.time >= self->timestamp)
         self->think = barrel_explode;
 
-    self->s.morefx |= EFX_BARREL_EXPLODING;
+    self->s.effects |= EF_BARREL_EXPLODING;
     self->s.sound = G_SoundIndex("weapons/bfg__l1a.wav");
     self->nextthink = level.time + FRAME_TIME;
 }
@@ -1821,7 +1820,7 @@ void SP_misc_teleporter(edict_t *ent)
     ent->s.modelindex = G_ModelIndex("models/objects/dmspot/tris.md2");
     ent->s.skinnum = 1;
     if (level.is_n64 || (ent->spawnflags & SPAWNFLAG_TELEPORTER_N64_EFFECT))
-        ent->s.morefx = EFX_TELEPORTER2;
+        ent->s.effects = EF_TELEPORTER2;
     else
         ent->s.effects = EF_TELEPORTER;
     ent->s.renderfx |= RF_NOSHADOW;
@@ -1926,7 +1925,7 @@ void SP_misc_hologram(edict_t *ent)
     ent->r.solid = SOLID_NOT;
     ent->s.modelindex = G_ModelIndex("models/ships/strogg1/tris.md2");
     ent->r.box = Box3_FromSize(16, 0, 32);
-    ent->s.morefx = EFX_HOLOGRAM;
+    ent->s.effects = EF_HOLOGRAM;
     ent->think = misc_hologram_think;
     ent->nextthink = level.time + FRAME_TIME;
     ent->s.alpha = frandom2(0.2f, 0.6f);

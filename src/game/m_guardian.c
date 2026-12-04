@@ -806,7 +806,7 @@ static void GuardianPowerArmor(edict_t *self)
 
 static void GuardianRespondPowerup(edict_t *self, edict_t *other)
 {
-    if ((other->s.effects & (EF_QUAD | EF_DOUBLE | EF_PENT)) || (other->s.morefx & EFX_DUALFIRE))
+    if (other->s.effects & (EF_QUAD | EF_DOUBLE | EF_PENT | EF_DUALFIRE))
         GuardianPowerArmor(self);
 }
 

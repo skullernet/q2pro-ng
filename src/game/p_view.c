@@ -475,7 +475,6 @@ static void G_SetClientEffects(edict_t *ent)
     int pa_type;
 
     ent->s.effects = EF_NONE;
-    ent->s.morefx = EFX_NONE;
     ent->s.renderfx = RF_IR_VISIBLE;
     ent->s.alpha = 0.0f;
 
@@ -483,7 +482,7 @@ static void G_SetClientEffects(edict_t *ent)
         return;
 
     if (ent->flags & FL_FLASHLIGHT)
-        ent->s.morefx |= EFX_FLASHLIGHT;
+        ent->s.effects |= EF_FLASHLIGHT;
 
     //=========
     // PGM
@@ -519,8 +518,7 @@ static void G_SetClientEffects(edict_t *ent)
     // RAFAEL
     if (ent->client->quadfire_time > level.time) {
         if (G_PowerUpExpiring(ent->client->quadfire_time))
-            //CTFSetPowerUpEffect(ent, EF_DUALFIRE);
-            ent->s.morefx |= EFX_DUALFIRE;
+            CTFSetPowerUpEffect(ent, EF_DUALFIRE);
     }
     // RAFAEL
 

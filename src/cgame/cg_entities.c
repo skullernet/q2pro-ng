@@ -590,7 +590,7 @@ renderfx_t CG_EntityShellEffect(const entity_state_t *s)
     if (s->effects & EF_HALF_DAMAGE)
         renderfx |= RF_SHELL_HALF_DAM;
 
-    if (s->morefx & EFX_DUALFIRE)
+    if (s->effects & EF_DUALFIRE)
         renderfx |= RF_SHELL_LITE_GREEN;
 
     if (s->effects & EF_COLOR_SHELL)
@@ -648,7 +648,7 @@ static void CG_AddPacketEntities(void)
     renderfx_t              renderfx, shellfx;
     bool                    has_trail;
     float                   ent_alpha;
-    uint64_t                ent_flags;
+    renderfx_t              ent_flags;
 
     // bonus items rotate at a fixed rate
     autorotate = cg.refdef.time * 100.0f;
@@ -899,7 +899,7 @@ static void CG_AddPacketEntities(void)
             ent.angles = Vec3_LerpAngles(cent->prev.angles, cent->current.angles, cg.lerpfrac);
         }
 
-        if (s1->morefx & EFX_FLASHLIGHT) {
+        if (s1->effects & EF_FLASHLIGHT) {
             dlight_t light = {
                 .radius = 512.0f,
                 .cone_angle = 22.0f,
@@ -919,7 +919,7 @@ static void CG_AddPacketEntities(void)
             trap_R_AddLight(&light);
         }
 
-        if (s1->morefx & EFX_GRENADE_LIGHT)
+        if (s1->effects & EF_GRENADE_LIGHT)
             CG_AddSphereLight(ent.origin, 100, 1, 1, 0);
 
         // if set to invisible, skip
@@ -993,7 +993,7 @@ static void CG_AddPacketEntities(void)
         }
 
         // never use beam flag on others
-        ent_flags &= ~(uint64_t)RF_BEAM;
+        ent_flags &= ~RF_BEAM;
 
         ent.skin = 0;       // never use a custom skin on others
         ent.skinnum = 0;
@@ -1056,7 +1056,7 @@ static void CG_AddPacketEntities(void)
             ent.origin = tmp;
         }
 
-        if (s1->morefx & EFX_HOLOGRAM)
+        if (s1->effects & EF_HOLOGRAM)
             CG_HologramParticles(ent.origin);
 
         // add automatic particle trails
