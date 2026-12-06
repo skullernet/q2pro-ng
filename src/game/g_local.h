@@ -647,6 +647,7 @@ typedef struct {
     const char *primary_objective_title;
     const char *secondary_objective_title;
 
+    float fps_scale;    // for compensating broken accel/decel
     bool have_path_data;
 } level_locals_t;
 
@@ -661,6 +662,7 @@ typedef struct {
     vec3_t      skyaxis;
     int         skyautorotate;
     const char *nextmap;
+    int         mapversion;
 
     float       lip;
     float       distance;

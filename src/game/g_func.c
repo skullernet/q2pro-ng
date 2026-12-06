@@ -200,7 +200,7 @@ void THINK(AngleMove_Think)(edict_t *ent)
     // PGM
     // accelerate as needed
     if (ent->moveinfo.speed < ent->speed) {
-        ent->moveinfo.speed += ent->accel / (TICK_RATE / 10);
+        ent->moveinfo.speed += ent->accel * level.fps_scale;
         if (ent->moveinfo.speed > ent->speed)
             ent->moveinfo.speed = ent->speed;
     }
@@ -768,8 +768,8 @@ void SP_func_rotating(edict_t *ent)
         else if (ent->decel > ent->speed)
             ent->decel = ent->speed;
 
-        ent->accel /= TICK_RATE / 10;
-        ent->decel /= TICK_RATE / 10;
+        ent->accel *= level.fps_scale;
+        ent->decel *= level.fps_scale;
     }
     // PGM
 

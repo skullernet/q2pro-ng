@@ -766,6 +766,7 @@ static const spawn_field_t temp_fields[] = {
     { "minpitch", STOFS(minpitch), F_FLOAT },
     { "maxpitch", STOFS(maxpitch), F_FLOAT },
     { "nextmap", STOFS(nextmap), F_LSTRING },
+    { "mapversion", STOFS(mapversion), F_INT },
 
     { "music", STOFS(music), F_LSTRING }, // [Edward-KEX]
     { "instantitems", STOFS(instantitems), F_INT },
@@ -1808,6 +1809,12 @@ void SP_worldspawn(edict_t *ent)
 
     if (st.achievement && st.achievement[0])
         level.achievement = st.achievement;
+
+    // if mapversion is set, assume "modern" map designed for 40 Hz tick rate
+    if (st.mapversion)
+        level.fps_scale = 40.0f / TICK_RATE;
+    else
+        level.fps_scale = 10.0f / TICK_RATE;
 
     //---------------
 

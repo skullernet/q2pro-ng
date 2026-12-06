@@ -23,7 +23,7 @@ Non-exhaustive list of technical changes/fixes from KEX Quake II:
   directly.
 * Doors/trains no longer snap into final position after being blocked.
 * Accelerated `func_(door_)rotating` movement no longer depends on server frame
-  rate, which can affect some maps that rely on old buggy behavior.
+  rate. Target frame rate is guessed from map version.
 * Alias models with `EF_ANIM*` flags interpolate their frames correctly.
 * Alias model animations are never overridden mid-frame as workaround for
   re-release high tick rate animation bugs.
