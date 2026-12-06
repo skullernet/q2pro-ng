@@ -204,6 +204,7 @@ static const save_field_t monsterinfo_t_fields[] = {
     P(P_monsterinfo_unduck, unduck),
     P(P_monsterinfo_sidestep, sidestep),
     F(base_height),
+    F(duck_height),
     F(next_duck_time),
     F(duck_wait_time),
     F(last_player_enemy),

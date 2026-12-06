@@ -1741,6 +1741,7 @@ static void SP_monster_soldier_x(edict_t *self, int style, bool blindfire)
     self->monsterinfo.unduck = monster_duck_up;
     self->monsterinfo.sidestep = soldier_sidestep;
     self->monsterinfo.blindfire = blindfire; // PMM - blindfire
+    self->monsterinfo.duck_height = 16;
 
     if (self->spawnflags & SPAWNFLAG_SOLDIER_BLIND) // blind
         self->monsterinfo.stand = soldier_blind;

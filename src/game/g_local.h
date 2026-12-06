@@ -870,7 +870,7 @@ typedef struct {
     bool (*duck)(edict_t *self, gtime_t eta);
     void (*unduck)(edict_t *self);
     bool (*sidestep)(edict_t *self);
-    float    base_height;
+    float    base_height, duck_height;
     gtime_t  next_duck_time;
     gtime_t  duck_wait_time;
     edict_t *last_player_enemy;

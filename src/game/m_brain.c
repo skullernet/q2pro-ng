@@ -738,6 +738,7 @@ void SP_monster_brain(edict_t *self)
     self->monsterinfo.dodge = M_MonsterDodge;
     self->monsterinfo.duck = brain_duck;
     self->monsterinfo.unduck = monster_duck_up;
+    self->monsterinfo.duck_height = 16;
     // pmm
     // RAFAEL
     self->monsterinfo.attack = brain_attack;

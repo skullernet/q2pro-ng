@@ -1422,10 +1422,11 @@ void SP_monster_guncmdr(edict_t *self)
         self->monsterinfo.power_armor_type = IT_ITEM_POWER_SHIELD;
 
     // PMM
-    //self->monsterinfo.blindfire = true;
+    self->monsterinfo.blindfire = false;
     self->monsterinfo.can_jump = !(self->spawnflags & SPAWNFLAG_GUNCMDR_NOJUMPING);
     self->monsterinfo.drop_height = 192;
     self->monsterinfo.jump_height = 40;
+    self->monsterinfo.duck_height = 16;
 
     walkmonster_start(self);
 }

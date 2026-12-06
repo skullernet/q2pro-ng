@@ -70,3 +70,6 @@ Non-exhaustive list of technical changes/fixes from KEX Quake II:
   preferred for demos and chasecam.
 * Hunter Sphere camera is updated at high tick rate and doesn't cause
   prediction errors.
+* All monsters can be scaled (including bosses), not just few select ones.
+* Ducking height is more aligned with model bbox, and fixed for scaled monsters.
+* Reduced chances of monsters dodging a projectile on lower skill levels.

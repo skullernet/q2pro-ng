@@ -787,6 +787,7 @@ static void SP_monster_chick_x(edict_t *self)
 
     // PMM
     self->monsterinfo.blindfire = true;
+    self->monsterinfo.duck_height = 32;
     // pmm
     walkmonster_start(self);
 }

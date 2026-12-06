@@ -988,19 +988,18 @@ void MONSTERINFO_DODGE(M_MonsterDodge)(edict_t *self, edict_t *attacker, gtime_t
         return;
 
     // skill level determination..
-    if (brandom())
+    if (eta < Time_FromSec(0.3f - skill.integer * 0.1f))
         return;
 
     float height;
 
     if (ducker && tr) {
-        // the -1 is because the absmax is s.origin + maxs + 1
-        height = self->r.absbox.maxs.z - 32 * G_EntityScale(self) - 1;
+        height = self->s.origin.z + self->monsterinfo.duck_height;
 
         if ((!dodger) && ((tr->endpos.z <= height) || (self->monsterinfo.aiflags & AI_DUCKED)))
             return;
     } else
-        height = self->r.absbox.maxs.z;
+        height = self->s.origin.z + self->monsterinfo.base_height;
 
     if (dodger) {
         // if we're already dodging, just finish the sequence, i.e. don't do anything else
@@ -1010,12 +1009,7 @@ void MONSTERINFO_DODGE(M_MonsterDodge)(edict_t *self, edict_t *attacker, gtime_t
         // if we're ducking already, or the shot is at our knees
         if ((!ducker || !tr || tr->endpos.z <= height) || (self->monsterinfo.aiflags & AI_DUCKED)) {
             // on Easy & Normal, don't sidestep as often (25% on Easy, 50% on Normal)
-            float chance = 1.0f;
-
-            if (skill.integer == 0)
-                chance = 0.25f;
-            else if (skill.integer == 1)
-                chance = 0.50f;
+            float chance = 1.0f / BIT(4 - skill.integer);
 
             if (frandom() > chance) {
                 self->monsterinfo.dodge_time = level.time + random_time_sec(0.8f, 1.4f);
@@ -1058,7 +1052,7 @@ void MONSTERINFO_DODGE(M_MonsterDodge)(edict_t *self, edict_t *attacker, gtime_t
 
         monster_done_dodge(self);
 
-        if (self->monsterinfo.duck(self, eta)) {
+        if (brandom() && self->monsterinfo.duck(self, eta)) {
             // if duck didn't set us yet, do it now
             if (self->monsterinfo.duck_wait_time < level.time)
                 self->monsterinfo.duck_wait_time = level.time + eta;
@@ -1080,7 +1074,7 @@ void monster_duck_down(edict_t *self)
 {
     self->monsterinfo.aiflags |= AI_DUCKED;
 
-    self->r.box.maxs.z = self->monsterinfo.base_height - 32 * G_EntityScale(self);
+    self->r.box.maxs.z = self->monsterinfo.duck_height;
     self->takedamage = true;
     self->monsterinfo.next_duck_time = level.time + DUCK_INTERVAL;
     trap_LinkEntity(self);

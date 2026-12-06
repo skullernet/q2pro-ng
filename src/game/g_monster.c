@@ -1029,6 +1029,7 @@ bool monster_start(edict_t *self)
         self->s.scale = ai_model_scale.value;
 
     if (self->s.scale) {
+        self->monsterinfo.duck_height *= self->s.scale;
         self->monsterinfo.scale *= self->s.scale;
         self->r.box = Box3_Scale(self->r.box, self->s.scale);
         self->mass *= self->s.scale;

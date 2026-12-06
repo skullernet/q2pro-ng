@@ -1598,6 +1598,7 @@ void SP_monster_shamedic(edict_t *self)
     self->s.skinnum = 0;
     self->s.modelindex = G_ModelIndex("models/monsters/shamblerthunder/tris.md2");
     self->r.box = Box3_FromSize(32, 0, 96);
+    self->monsterinfo.duck_height = 48;
 
     G_SoundIndex("medic/medatck1.wav");
     G_ModelIndex("models/proj/lightning/tris.md2");

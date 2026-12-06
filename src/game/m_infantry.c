@@ -902,6 +902,7 @@ void SP_monster_infantry(edict_t *self)
     self->monsterinfo.can_jump = !(self->spawnflags & SPAWNFLAG_INFANTRY_NOJUMPING);
     self->monsterinfo.drop_height = 192;
     self->monsterinfo.jump_height = 40;
+    self->monsterinfo.duck_height = 16;
 
     walkmonster_start(self);
 }
