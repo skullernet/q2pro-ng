@@ -307,11 +307,9 @@ static void bind_alias_arrays(const maliasmesh_t *mesh)
 }
 
 static void draw_alias_mesh(const uint16_t *indices, int num_indices,
-                            const maliastc_t *tcoords, int num_verts,
                             image_t **skins, int num_skins)
 {
     glStateBits_t state;
-    const image_t *skin;
     const renderfx_t flags = glr.ent->e.flags;
 
     c.trisDrawn += num_indices / 3;
@@ -325,11 +323,7 @@ static void draw_alias_mesh(const uint16_t *indices, int num_indices,
         GL_StateBits(meshbits & ~GLS_MESH_SHADE);
         GL_BindTexture(TMU_TEXTURE, TEXNUM_WHITE);
         qglColorMask(0, 0, 0, 0);
-
-        GL_LockArrays(num_verts);
         qglDrawElements(GL_TRIANGLES, num_indices, GL_UNSIGNED_SHORT, indices);
-        GL_UnlockArrays();
-
         qglColorMask(1, 1, 1, 1);
     }
 
@@ -348,7 +342,7 @@ static void draw_alias_mesh(const uint16_t *indices, int num_indices,
         if (flags & RF_TRANSLUCENT)
             state |= GLS_BLEND_BLEND | GLS_DEPTHMASK_FALSE;
 
-        skin = skin_for_mesh(skins, num_skins);
+        const image_t *skin = skin_for_mesh(skins, num_skins);
         if (skin->texnum2)
             state |= GLS_GLOWMAP_ENABLE;
 
@@ -366,16 +360,12 @@ static void draw_alias_mesh(const uint16_t *indices, int num_indices,
 
     GL_StateBits(state);
 
-    GL_LockArrays(num_verts);
-
     qglDrawElements(GL_TRIANGLES, num_indices, GL_UNSIGNED_SHORT, indices);
 
     draw_celshading(indices, num_indices);
 
     if (gl_showtris->integer & SHOWTRIS_MESH)
         GL_DrawOutlines(num_indices, GL_UNSIGNED_SHORT, indices);
-
-    GL_UnlockArrays();
 }
 
 #if USE_MD5
@@ -459,7 +449,6 @@ static void draw_alias_skeleton(const md5_model_t *model)
         const md5_mesh_t *mesh = &model->meshes[i];
         bind_skel_arrays(mesh);
         draw_alias_mesh(mesh->indices, mesh->num_indices,
-                        mesh->tcoords, mesh->num_verts,
                         model->skins, model->num_skins);
     }
 }
@@ -562,7 +551,6 @@ void GL_DrawAliasModel(const model_t *model)
         const maliasmesh_t *mesh = &model->meshes[i];
         bind_alias_arrays(mesh);
         draw_alias_mesh(mesh->indices, mesh->numindices,
-                        mesh->tcoords, mesh->numverts,
                         mesh->skins, mesh->numskins);
     }
 

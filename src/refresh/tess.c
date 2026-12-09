@@ -546,13 +546,13 @@ static const glVaDesc_t arraydescs[VA_TOTAL][VERT_ATTR_COUNT] = {
 
 void GL_BindArrays(glVertexArray_t va)
 {
+    if (gls.currentva == va)
+        return;
+
     if (va == VA_NONE) {
         gls.currentva = va;
         return;
     }
-
-    if (gls.currentva == va)
-        return;
 
     uintptr_t base = (uintptr_t)tess.vertices;
     GLuint buffer = 0;
