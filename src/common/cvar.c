@@ -200,7 +200,7 @@ static void change_string_value(cvar_t *var, const char *value, from_t from)
     VM_CvarChanged(var);
 }
 
-static bool validate_info_cvar(const char *s)
+static bool validate_info_cvar(const char *s, size_t maxlen)
 {
     size_t len = Info_SubValidate(s);
 
@@ -209,8 +209,8 @@ static bool validate_info_cvar(const char *s)
         return false;
     }
 
-    if (len >= MAX_QPATH) {
-        Com_Printf("Info cvars should be less than 64 characters long.\n");
+    if (len >= maxlen) {
+        Com_Printf("Info cvars should be less than %zu characters long.\n", maxlen);
         return false;
     }
 
@@ -233,7 +233,7 @@ static void get_engine_cvar(cvar_t *var, const char *var_value, int flags)
             if ((flags & CVAR_ROM) ||
                 ((flags & CVAR_NOSET) && com_initialized) ||
                 ((flags & CVAR_CHEAT) && !CL_CheatsOK()) ||
-                ((flags & CVAR_INFOMASK) && !validate_info_cvar(var->string)) ||
+                ((flags & CVAR_INFOMASK) && !validate_info_cvar(var->string, MAX_INFO_VALUE)) ||
                 (var->flags & CVAR_WEAK)) {
                 // restricted cvars are reset back to default value
                 change_string_value(var, var_value, FROM_CODE);
@@ -276,10 +276,10 @@ cvar_t *Cvar_Get(const char *var_name, const char *var_value, int flags)
     }
 
     if (flags & CVAR_INFOMASK) {
-        if (!validate_info_cvar(var_name)) {
+        if (!validate_info_cvar(var_name, MAX_INFO_KEY)) {
             return NULL;
         }
-        if (!validate_info_cvar(var_value)) {
+        if (!validate_info_cvar(var_value, MAX_INFO_VALUE)) {
             return NULL;
         }
     }
@@ -359,7 +359,7 @@ void Cvar_SetByVar(cvar_t *var, const char *value, from_t from)
     }
 
     if (var->flags & CVAR_INFOMASK) {
-        if (!validate_info_cvar(value)) {
+        if (!validate_info_cvar(value, MAX_INFO_VALUE)) {
             return;
         }
     }

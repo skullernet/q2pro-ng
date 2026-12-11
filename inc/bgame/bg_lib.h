@@ -28,6 +28,7 @@ int vsnprintf(char *str, size_t size, const char *fmt, va_list ap);
 void qsort(void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *));
 
 void *memcpy(void *dst, const void *src, size_t n);
+void *memmove(void *dst, const void *src, size_t n);
 void *memset(void *dst, int src, size_t n);
 int memcmp(const void *s1, const void *s2, size_t n);
 

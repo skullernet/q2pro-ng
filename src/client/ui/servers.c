@@ -217,8 +217,8 @@ void UI_StatusEvent(const serverStatus_t *status)
     const char *host, *mod, *map, *maxclients;
     gtime_t timestamp, ping;
     const char *info = status->infostring;
-    char key[MAX_INFO_STRING];
-    char value[MAX_INFO_STRING];
+    char key[MAX_INFO_KEY];
+    char value[MAX_INFO_VALUE];
     int i;
 
     // ignore unless menu is up
@@ -244,17 +244,17 @@ void UI_StatusEvent(const serverStatus_t *status)
     }
 
     host = Info_ValueForKey(info, "hostname");
-    if (COM_IsWhite(host)) {
+    if (COM_IsSpace(host)) {
         host = hostname;
     }
 
     mod = Info_ValueForKey(info, "game");
-    if (COM_IsWhite(mod)) {
+    if (COM_IsSpace(mod)) {
         mod = "baseq2";
     }
 
     map = Info_ValueForKey(info, "mapname");
-    if (COM_IsWhite(map)) {
+    if (COM_IsSpace(map)) {
         map = "???";
     }
 
@@ -283,7 +283,7 @@ void UI_StatusEvent(const serverStatus_t *status)
 
     slot->numRules = 0;
     while (slot->numRules < MAX_STATUS_RULES) {
-        Info_NextPair(&info, key, value);
+        Info_NextPair(&info, key, sizeof(key), value, sizeof(value));
         if (!info)
             break;
 

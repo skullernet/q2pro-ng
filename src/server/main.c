@@ -669,6 +669,7 @@ static bool permit_connection(conn_params_t *p)
 static bool parse_userinfo(conn_params_t *params, char *userinfo)
 {
     char *info, *s;
+    char name[MAX_CLIENT_NAME];
 
     // validate userinfo
     info = Cmd_Argv(4);
@@ -678,9 +679,8 @@ static bool parse_userinfo(conn_params_t *params, char *userinfo)
     if (!Info_Validate(info))
         return reject("Malformed userinfo string.\n");
 
-    s = Info_ValueForKey(info, "name");
-    s[MAX_CLIENT_NAME - 1] = 0;
-    if (COM_IsWhite(s))
+    Info_ValueForKeyBuffer(info, "name", name, sizeof(name));
+    if (COM_IsSpace(name))
         return reject("Please set your name before connecting.\n");
 
     // allow them to use reserved slots if they know the password
@@ -1597,21 +1597,12 @@ void SV_UserinfoChanged(client_t *cl)
 {
     char    name[MAX_CLIENT_NAME];
     char    *val;
-    size_t  len;
-    int     i;
 
     // call prog code to allow overrides
     ge->ClientUserinfoChanged(cl->number);
 
     // name for C code
-    val = Info_ValueForKey(cl->userinfo, "name");
-    len = Q_strlcpy(name, val, sizeof(name));
-    if (len >= sizeof(name)) {
-        len = sizeof(name) - 1;
-    }
-    // mask off high bit
-    for (i = 0; i < len; i++)
-        name[i] &= 127;
+    Info_ValueForKeyBuffer(cl->userinfo, "name", name, sizeof(name));
     if (cl->name[0] && strcmp(cl->name, name)) {
         if (COM_DEDICATED) {
             Com_Printf("%s[%s] changed name to %s\n", cl->name,
@@ -1622,7 +1613,7 @@ void SV_UserinfoChanged(client_t *cl)
             SV_BroadcastCommand("print \"%s changed name to %s\n\"", cl->name, name);
         }
     }
-    memcpy(cl->name, name, len + 1);
+    Q_strlcpy(cl->name, name, sizeof(cl->name));
 
     // rate command
     val = Info_ValueForKey(cl->userinfo, "rate");

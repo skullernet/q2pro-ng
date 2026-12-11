@@ -584,7 +584,7 @@ Ensures that userinfo is valid and name is properly set.
 */
 static void SV_UpdateUserinfo(void)
 {
-    char *s;
+    char name[MAX_CLIENT_NAME];
 
     if (!sv_client->userinfo[0]) {
         SV_DropClient(sv_client, "empty userinfo");
@@ -597,10 +597,9 @@ static void SV_UpdateUserinfo(void)
     }
 
     // validate name
-    s = Info_ValueForKey(sv_client->userinfo, "name");
-    s[MAX_CLIENT_NAME - 1] = 0;
-    if (COM_IsWhite(s) || (sv_client->name[0] && strcmp(sv_client->name, s) &&
-                           SV_RateLimited(&sv_client->ratelimit_namechange))) {
+    Info_ValueForKeyBuffer(sv_client->userinfo, "name", name, sizeof(name));
+    if (COM_IsSpace(name) || (sv_client->name[0] && strcmp(sv_client->name, name) &&
+                              SV_RateLimited(&sv_client->ratelimit_namechange))) {
         if (!sv_client->name[0]) {
             SV_DropClient(sv_client, "malformed name");
             return;
@@ -609,7 +608,7 @@ static void SV_UpdateUserinfo(void)
             SV_DropClient(sv_client, "oversize userinfo");
             return;
         }
-        if (COM_IsWhite(s))
+        if (COM_IsSpace(name))
             SV_ClientCommand(sv_client, "print \"You can't have an empty name.\n\"");
         else
             SV_ClientCommand(sv_client, "print \"You can't change your name too often.\n\"");

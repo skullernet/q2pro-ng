@@ -254,22 +254,15 @@ void G_PlayerNotifyGoal(edict_t *player)
 
             // skip ahead by the number of goals we've finished
             for (int i = 0; i < level.goal_num; i++) {
-                while (*current_goal && *current_goal != '\t')
-                    current_goal++;
-
-                if (!*current_goal)
+                current_goal = strchr(current_goal, '\t');
+                if (!current_goal)
                     G_Error("invalid n64 goals; tell Paril");
-
                 current_goal++;
             }
 
             // find the end of this goal
-            const char *goal_end = current_goal;
-
-            while (*goal_end && *goal_end != '\t')
-                goal_end++;
-
-            Q_strlcpy(game.helpmessage1, current_goal, min(goal_end - current_goal + 1, sizeof(game.helpmessage1)));
+            size_t goal_length = Q_strchrnul(current_goal, '\t') - current_goal;
+            Q_strncpy(game.helpmessage1, sizeof(game.helpmessage1), current_goal, goal_length);
 
             // translate it
             const char *s = game.helpmessage1;

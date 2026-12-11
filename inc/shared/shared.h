@@ -1205,7 +1205,7 @@ int Q_atoi(const char *s);
 
 float Q_atof(const char *s);
 
-char *COM_SkipPath(const char *pathname);
+const char *COM_SkipPath(const char *pathname);
 size_t COM_StripExtension(char *out, const char *in, size_t size);
 size_t COM_DefaultExtension(char *path, const char *ext, size_t size);
 char *COM_FileExtension(const char *in);
@@ -1218,7 +1218,7 @@ void COM_SplitPath(const char *in, char *name, size_t name_size,
 bool COM_IsFloat(const char *s);
 bool COM_IsUint(const char *s);
 bool COM_IsPath(const char *s);
-bool COM_IsWhite(const char *s);
+bool COM_IsSpace(const char *s);
 
 extern unsigned com_linenum;
 
@@ -1274,6 +1274,7 @@ char *COM_StripQuotes(char *s);
 char *COM_TrimSpace(char *s);
 
 // buffer safe operations
+size_t Q_strncpy(char *dst, size_t size, const char *src, size_t len);
 size_t Q_strlcpy(char *dst, const char *src, size_t size);
 size_t Q_strlcat(char *dst, const char *src, size_t size);
 
@@ -1454,12 +1455,13 @@ static inline void Q_WN64(void *p, uint64_t v) { memcpy(p, &v, sizeof(v)); }
 #define MAX_INFO_VALUE      64
 #define MAX_INFO_STRING     1024
 
+size_t  Info_ValueForKeyBuffer(const char *s, const char *key, char *buffer, size_t size);
 char    *Info_ValueForKey(const char *s, const char *key);
 void    Info_RemoveKey(char *s, const char *key);
 bool    Info_SetValueForKey(char *s, const char *key, const char *value);
 bool    Info_Validate(const char *s);
 size_t  Info_SubValidate(const char *s);
-void    Info_NextPair(const char **string, char *key, char *value);
+void    Info_NextPair(const char **string, char *key, size_t ksize, char *value, size_t vsize);
 void    Info_Print(const char *infostring);
 
 /*

@@ -1601,8 +1601,6 @@ edict_t *PlayerTrail_Pick(edict_t *self, bool next);
 
 void respawn(edict_t *ent);
 void PutClientInServer(edict_t *ent);
-void InitClientPersistant(edict_t *ent, gclient_t *client);
-void InitClientResp(gclient_t *client);
 void InitBodyQue(void);
 void ClientBeginServerFrame(edict_t *ent);
 void G_ClientThink(int clientnum);

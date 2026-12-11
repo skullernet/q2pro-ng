@@ -347,19 +347,10 @@ vec3_t vectoangles(vec3_t value)
 COM_SkipPath
 ============
 */
-char *COM_SkipPath(const char *pathname)
+const char *COM_SkipPath(const char *pathname)
 {
-    char    *last;
-
-    Q_assert(pathname);
-
-    last = (char *)pathname;
-    while (*pathname) {
-        if (*pathname == '/')
-            last = (char *)pathname + 1;
-        pathname++;
-    }
-    return last;
+    const char *last = strrchr(pathname, '/');
+    return last ? last + 1 : pathname;
 }
 
 /*
@@ -369,15 +360,7 @@ COM_StripExtension
 */
 size_t COM_StripExtension(char *out, const char *in, size_t size)
 {
-    size_t ret = COM_FileExtension(in) - in;
-
-    if (size) {
-        size_t len = min(ret, size - 1);
-        memcpy(out, in, len);
-        out[len] = 0;
-    }
-
-    return ret;
+    return Q_strncpy(out, size, in, COM_FileExtension(in) - in);
 }
 
 /*
@@ -436,7 +419,7 @@ void COM_SplitPath(const char *in, char *name, size_t name_size,
     else
         Q_strlcpy(name, p, name_size);
 
-    Q_strlcpy(path, in, min(path_size, p - in + 1));
+    Q_strncpy(path, path_size, in, p - in);
 }
 
 /*
@@ -506,7 +489,7 @@ bool COM_IsPath(const char *s)
     return true;
 }
 
-bool COM_IsWhite(const char *s)
+bool COM_IsSpace(const char *s)
 {
     int c;
 
@@ -1169,28 +1152,41 @@ char *Q_strcasestr(const char *s1, const char *s2)
 
 /*
 ===============
+Q_strncpy
+
+Copies no more than len bytes from src into dst of given size.
+NUL-terminates dst. Unlike strncpy, does not stop at NUL byte in src,
+and does not pad dst with zeros. Use only when src length is known.
+===============
+*/
+size_t Q_strncpy(char *dst, size_t size, const char *src, size_t len)
+{
+    if (size) {
+        size_t l = min(len, size - 1);
+        memcpy(dst, src, l);
+        dst[l] = 0;
+    }
+    return len;
+}
+
+/*
+===============
 Q_strlcpy
 
+Copies src into dst of given size. NUL-terminates dst.
 Returns length of the source string.
 ===============
 */
 size_t Q_strlcpy(char *dst, const char *src, size_t size)
 {
-    size_t ret = strlen(src);
-
-    if (size) {
-        size_t len = min(ret, size - 1);
-        memcpy(dst, src, len);
-        dst[len] = 0;
-    }
-
-    return ret;
+    return Q_strncpy(dst, size, src, strlen(src));
 }
 
 /*
 ===============
 Q_strlcat
 
+Concatenates src to dst of given size. NUL-terminates dst.
 Returns length of the source and destinations strings combined.
 ===============
 */
@@ -1483,6 +1479,8 @@ uint32_t Q_rand_uniform(uint32_t n)
 =====================================================================
 */
 
+#define SEP '\\'
+
 /*
 ===============
 Info_ValueForKey
@@ -1491,44 +1489,44 @@ Searches the string for the given
 key and returns the associated value, or an empty string.
 ===============
 */
+size_t Info_ValueForKeyBuffer(const char *s, const char *key, char *buffer, size_t size)
+{
+    size_t klen = strlen(key);
+
+    if (*s == SEP)
+        s++;
+    while (1) {
+        const char *p = strchr(s, SEP);
+        if (!p)
+            break;
+
+        if (p - s == klen && !memcmp(key, s, klen)) {
+            s = p + 1;
+            p = Q_strchrnul(s, SEP);
+            return Q_strncpy(buffer, size, s, p - s);
+        }
+
+        p = strchr(p + 1, SEP);
+        if (!p)
+            break;
+        s = p + 1;
+    }
+
+    if (size)
+        *buffer = 0;
+    return 0;
+}
+
 char *Info_ValueForKey(const char *s, const char *key)
 {
     // use 4 buffers so compares work without stomping on each other
-    static char value[4][MAX_INFO_STRING];
+    static char value[4][MAX_INFO_VALUE];
     static int  valueindex;
-    char        pkey[MAX_INFO_STRING];
-    char        *o;
 
+    char *o = value[valueindex];
     valueindex = (valueindex + 1) & 3;
-    if (*s == '\\')
-        s++;
-    while (1) {
-        o = pkey;
-        while (*s != '\\') {
-            if (!*s)
-                goto fail;
-            *o++ = *s++;
-        }
-        *o = 0;
-        s++;
 
-        o = value[valueindex];
-        while (*s != '\\' && *s) {
-            *o++ = *s++;
-        }
-        *o = 0;
-
-        if (!strcmp(key, pkey))
-            return value[valueindex];
-
-        if (!*s)
-            goto fail;
-        s++;
-    }
-
-fail:
-    o = value[valueindex];
-    *o = 0;
+    Info_ValueForKeyBuffer(s, key, o, sizeof(value[0]));
     return o;
 }
 
@@ -1539,41 +1537,32 @@ Info_RemoveKey
 */
 void Info_RemoveKey(char *s, const char *key)
 {
-    char    *start;
-    char    pkey[MAX_INFO_STRING];
-    char    *o;
+    size_t klen = strlen(key);
 
     while (1) {
-        start = s;
-        if (*s == '\\')
+        char *start = s;
+        if (*s == SEP)
             s++;
-        o = pkey;
-        while (*s != '\\') {
-            if (!*s)
+
+        char *p = strchr(s, SEP);
+        if (!p)
+            return;
+
+        if (p - s == klen && !memcmp(key, s, klen)) {
+            s = strchr(p + 1, SEP);
+            if (!s) {
+                *start = 0;
                 return;
-            *o++ = *s++;
-        }
-        *o = 0;
-        s++;
-
-        while (*s != '\\' && *s) {
-            s++;
-        }
-
-        if (!strcmp(key, pkey)) {
-            o = start; // remove this part
-            while (*s) {
-                *o++ = *s++;
             }
-            *o = 0;
+            memmove(start, s, strlen(s) + 1); // remove this part
             s = start;
             continue; // search for duplicates
         }
 
-        if (!*s)
+        s = strchr(p + 1, SEP);
+        if (!s)
             return;
     }
-
 }
 
 
@@ -1596,7 +1585,7 @@ bool Info_Validate(const char *s)
         //
         // validate key
         //
-        if (*s == '\\') {
+        if (*s == SEP) {
             s++;
             if (++total == MAX_INFO_STRING) {
                 return false;   // oversize infostring
@@ -1606,7 +1595,7 @@ bool Info_Validate(const char *s)
             return false;   // missing key
         }
         len = 0;
-        while (*s != '\\') {
+        while (*s != SEP) {
             c = *s++;
             if (!Q_isprint(c) || c == '\"' || c == ';') {
                 return false;   // illegal characters
@@ -1633,7 +1622,7 @@ bool Info_Validate(const char *s)
             return false;   // missing value
         }
         len = 0;
-        while (*s != '\\') {
+        while (*s != SEP) {
             c = *s++;
             if (!Q_isprint(c) || c == '\"' || c == ';') {
                 return false;   // illegal characters
@@ -1667,12 +1656,10 @@ size_t Info_SubValidate(const char *s)
     while (*s) {
         c = *s++;
         c &= 127;       // strip high bits
-        if (c == '\\' || c == '\"' || c == ';') {
+        if (c == SEP || c == '\"' || c == ';') {
             return SIZE_MAX;  // illegal characters
         }
-        if (++len == MAX_QPATH) {
-            return MAX_QPATH;  // oversize value
-        }
+        len++;
     }
 
     return len;
@@ -1691,13 +1678,13 @@ bool Info_SetValueForKey(char *s, const char *key, const char *value)
 
     // validate key
     kl = Info_SubValidate(key);
-    if (kl >= MAX_QPATH) {
+    if (kl >= MAX_INFO_KEY) {
         return false;
     }
 
     // validate value
     vl = Info_SubValidate(value);
-    if (vl >= MAX_QPATH) {
+    if (vl >= MAX_INFO_VALUE) {
         return false;
     }
 
@@ -1711,9 +1698,9 @@ bool Info_SetValueForKey(char *s, const char *key, const char *value)
         return false;
     }
 
-    newi[0] = '\\';
+    newi[0] = SEP;
     memcpy(newi + 1, key, kl);
-    newi[kl + 1] = '\\';
+    newi[kl + 1] = SEP;
     memcpy(newi + kl + 2, value, vl + 1);
 
     // only copy ascii values
@@ -1735,19 +1722,20 @@ bool Info_SetValueForKey(char *s, const char *key, const char *value)
 Info_NextPair
 ==================
 */
-void Info_NextPair(const char **string, char *key, char *value)
+void Info_NextPair(const char **string, char *key, size_t ksize, char *value, size_t vsize)
 {
-    char        *o;
-    const char  *s;
+    const char  *s, *p;
 
-    *value = *key = 0;
+    if (ksize)
+        *key = 0;
+    if (vsize)
+        *value = 0;
 
     s = *string;
-    if (!s) {
+    if (!s)
         return;
-    }
 
-    if (*s == '\\')
+    if (*s == SEP)
         s++;
 
     if (!*s) {
@@ -1755,24 +1743,16 @@ void Info_NextPair(const char **string, char *key, char *value)
         return;
     }
 
-    o = key;
-    while (*s && *s != '\\') {
-        *o++ = *s++;
-    }
-    *o = 0;
+    p = Q_strchrnul(s, SEP);
+    Q_strncpy(key, ksize, s, p - s);
 
-    if (!*s) {
+    if (!*p) {
         *string = NULL;
         return;
     }
 
-    o = value;
-    s++;
-    while (*s && *s != '\\') {
-        *o++ = *s++;
-    }
-    *o = 0;
-
+    s = Q_strchrnul(++p, SEP);
+    Q_strncpy(value, vsize, p, s - p);
     *string = s;
 }
 
@@ -1783,11 +1763,11 @@ Info_Print
 */
 void Info_Print(const char *infostring)
 {
-    char    key[MAX_INFO_STRING];
-    char    value[MAX_INFO_STRING];
+    char    key[MAX_INFO_KEY];
+    char    value[MAX_INFO_VALUE];
 
     while (1) {
-        Info_NextPair(&infostring, key, value);
+        Info_NextPair(&infostring, key, sizeof(key), value, sizeof(value));
         if (!infostring)
             break;
 

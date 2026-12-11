@@ -58,7 +58,7 @@ static void CG_LoadClientinfo(cg_clientinfo_t *ci, const char *s)
     char    *val;
 
     // name and gender
-    Q_strlcpy(ci->name, Info_ValueForKey(s, "name"), sizeof(ci->name));
+    Info_ValueForKeyBuffer(s, "name", ci->name, sizeof(ci->name));
     val = Info_ValueForKey(s, "gender");
     if (*val)
         ci->gender = Q_clip(Q_atoi(val), GENDER_MALE, GENDER_NEUTRAL);

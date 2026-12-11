@@ -549,20 +549,20 @@ static void Player_GiveStartItems(edict_t *ent, char *copy)
 
 static void ClientUserinfoChanged(edict_t *ent, char *userinfo)
 {
+    gclient_t *client = ent->client;
+
     // set name
-    char *val = Info_ValueForKey(userinfo, "name");
-    if (!*val)
-        val = "badinfo";
-    Q_strlcpy(ent->client->pers.netname, val, sizeof(ent->client->pers.netname));
+    if (!Info_ValueForKeyBuffer(userinfo, "name", client->pers.netname, sizeof(client->pers.netname)))
+        strcpy(client->pers.netname, "badinfo");
 
     // set spectator
-    val = Info_ValueForKey(userinfo, "spectator");
+    char *val = Info_ValueForKey(userinfo, "spectator");
 
     // spectators are only supported in deathmatch
     if (deathmatch.integer && !G_TeamplayEnabled() && *val && strcmp(val, "0"))
-        ent->client->pers.spectator = true;
+        client->pers.spectator = true;
     else
-        ent->client->pers.spectator = false;
+        client->pers.spectator = false;
 
     // set gender
     val = Info_ValueForKey(userinfo, "gender");
@@ -573,11 +573,11 @@ static void ClientUserinfoChanged(edict_t *ent, char *userinfo)
             *p = 0;
     }
     if (Q_stricmp(val, "male") == 0 || Q_stricmp(val, "cyborg") == 0)
-        ent->client->pers.gender = GENDER_MALE;
+        client->pers.gender = GENDER_MALE;
     else if (Q_stricmp(val, "female") == 0)
-        ent->client->pers.gender = GENDER_FEMALE;
+        client->pers.gender = GENDER_FEMALE;
     else
-        ent->client->pers.gender = GENDER_NEUTRAL;
+        client->pers.gender = GENDER_NEUTRAL;
 
     // set skin
     val = Info_ValueForKey(userinfo, "skin");
@@ -592,51 +592,50 @@ static void ClientUserinfoChanged(edict_t *ent, char *userinfo)
         char    skin_name[MAX_QPATH];
         BG_ParsePlayerSkin(model_name, skin_name, val, g_no_skins.integer);
 
-        char *dogtag = Info_ValueForKey(userinfo, "dogtag");
-        if (!COM_IsPath(dogtag) || strlen(dogtag) >= MAX_PLAYER_SKIN)
-            dogtag = "default";
+        val = Info_ValueForKey(userinfo, "dogtag");
+        if (!COM_IsPath(val) || strlen(val) >= MAX_PLAYER_SKIN)
+            val = "default";
 
         char *cs = va("\\name\\%s\\skin\\%s/%s\\dogtag\\%s\\gender\\%d",
-                      ent->client->pers.netname, model_name, skin_name,
-                      dogtag, ent->client->pers.gender);
+                      client->pers.netname, model_name, skin_name, val, client->pers.gender);
         trap_SetConfigstring(CS_PLAYERSKINS + ent->s.number, cs);
     }
 
     // ZOID
     //  set player name field (used in id_state view)
     if (deathmatch.integer)
-        trap_SetConfigstring(CS_CTF_PLAYER_NAME + ent->s.number, ent->client->pers.netname);
+        trap_SetConfigstring(CS_CTF_PLAYER_NAME + ent->s.number, client->pers.netname);
     // ZOID
 
     // fov
     val = Info_ValueForKey(userinfo, "fov");
-    ent->client->pers.fov = Q_clip(Q_atoi(val), 1, MAX_FOV);
+    client->pers.fov = Q_clip(Q_atoi(val), 1, MAX_FOV);
 
     // handedness
     val = Info_ValueForKey(userinfo, "hand");
     if (*val) {
-        ent->client->pers.hand = Q_clip(Q_atoi(val), RIGHT_HANDED, CENTER_HANDED);
+        client->pers.hand = Q_clip(Q_atoi(val), RIGHT_HANDED, CENTER_HANDED);
     } else {
-        ent->client->pers.hand = RIGHT_HANDED;
+        client->pers.hand = RIGHT_HANDED;
     }
 
     // [Paril-KEX] auto-switch
     val = Info_ValueForKey(userinfo, "autoswitch");
     if (*val) {
-        ent->client->pers.autoswitch = Q_clip(Q_atoi(val), AUTOSW_SMART, AUTOSW_NEVER);
+        client->pers.autoswitch = Q_clip(Q_atoi(val), AUTOSW_SMART, AUTOSW_NEVER);
     } else {
-        ent->client->pers.autoswitch = AUTOSW_SMART;
+        client->pers.autoswitch = AUTOSW_SMART;
     }
 
     val = Info_ValueForKey(userinfo, "autoshield");
     if (*val) {
-        ent->client->pers.autoshield = Q_atoi(val);
+        client->pers.autoshield = Q_atoi(val);
     } else {
-        ent->client->pers.autoshield = AUTO_SHIELD_MANUAL;
+        client->pers.autoshield = AUTO_SHIELD_MANUAL;
     }
 
     // save off the userinfo in case we want to check something later
-    Q_strlcpy(ent->client->pers.userinfo, userinfo, sizeof(ent->client->pers.userinfo));
+    Q_strlcpy(client->pers.userinfo, userinfo, sizeof(client->pers.userinfo));
 }
 
 /*
@@ -647,8 +646,10 @@ This is only called when the game first initializes in single player,
 but is called after each death and level change in deathmatch
 ==============
 */
-void InitClientPersistant(edict_t *ent, gclient_t *client)
+static void InitClientPersistant(edict_t *ent)
 {
+    gclient_t *client = ent->client;
+
     // backup & restore userinfo
     char userinfo[MAX_INFO_STRING];
     Q_strlcpy(userinfo, client->pers.userinfo, sizeof(userinfo));
@@ -756,7 +757,7 @@ void InitClientPersistant(edict_t *ent, gclient_t *client)
     client->pers.spawned = true;
 }
 
-void InitClientResp(gclient_t *client)
+static void InitClientResp(gclient_t *client)
 {
     // ZOID
     ctfteam_t ctf_team = client->resp.ctf_team;
@@ -1621,8 +1622,8 @@ void PutClientInServer(edict_t *ent)
         }
 
         ent->s.origin = level.intermission_origin;
-        ent->client->ps.origin = level.intermission_origin;
-        ent->client->ps.viewangles = level.intermission_angle;
+        client->ps.origin = level.intermission_origin;
+        client->ps.viewangles = level.intermission_angle;
 
         client->awaiting_respawn = true;
         client->ps.pm_type = PM_FREEZE;
@@ -1635,7 +1636,7 @@ void PutClientInServer(edict_t *ent)
         ent->movetype = MOVETYPE_NOCLIP;
         ent->s.modelindex = 0;
         ent->r.svflags |= SVF_NOCLIENT;
-        //ent->client->ps.team_id = ent->client->resp.ctf_team;
+        //client->ps.team_id = client->resp.ctf_team;
         trap_LinkEntity(ent);
 
         return;
@@ -1649,7 +1650,7 @@ void PutClientInServer(edict_t *ent)
     client->respawn_timeout = 0;
 
     char social_id[MAX_INFO_VALUE];
-    Q_strlcpy(social_id, ent->client->pers.social_id, sizeof(social_id));
+    Q_strlcpy(social_id, client->pers.social_id, sizeof(social_id));
 
     // deathmatch wipes most client data every spawn
     if (deathmatch.integer) {
@@ -1693,14 +1694,14 @@ void PutClientInServer(edict_t *ent)
     // on a new, fresh spawn (always in DM, clear inventory
     // or new spawns in SP/coop)
     if (client->pers.health <= 0)
-        InitClientPersistant(ent, client);
+        InitClientPersistant(ent);
 
     // restore social ID
-    Q_strlcpy(ent->client->pers.social_id, social_id, sizeof(social_id));
+    Q_strlcpy(client->pers.social_id, social_id, sizeof(social_id));
 
     // fix level switch issue
-    ent->client->pers.connected = true;
-    ent->client->pers.spawned = true;
+    client->pers.connected = true;
+    client->pers.spawned = true;
 
     // copy some data from the client to the entity
     FetchClientEntData(ent);
@@ -1804,7 +1805,7 @@ void PutClientInServer(edict_t *ent)
 
         // give us one (1) free fall ticket even if
         // we didn't spawn from landmark
-        ent->client->landmark_free_fall = true;
+        client->landmark_free_fall = true;
     }
 
     trap_LinkEntity(ent);
@@ -1957,7 +1958,7 @@ static void G_SetLevelEntry(void)
             return;
         }
 
-        Q_strlcpy(found_entry->map_name, level, min(level_length + 1, sizeof(found_entry->map_name)));
+        Q_strncpy(found_entry->map_name, sizeof(found_entry->map_name), level, level_length);
     }
 }
 
@@ -2109,17 +2110,14 @@ qvm_exported const char *G_ClientConnect(int clientnum)
         // ZOID
         InitClientResp(ent->client);
         if (!game.autosaved || !ent->client->pers.weapon)
-            InitClientPersistant(ent, ent->client);
+            InitClientPersistant(ent);
     }
 
     // make sure we start with known default(s)
     ent->r.svflags = SVF_PLAYER;
 
-    if (game.maxclients > 1) {
-        // [Paril-KEX] fetch name because now netname is kinda unsuitable
-        value = Info_ValueForKey(userinfo, "name");
-        G_ClientPrintf(NULL, PRINT_HIGH, "%s connected.\n", value);
-    }
+    if (game.maxclients > 1)
+        G_ClientPrintf(NULL, PRINT_HIGH, "%s connected.\n", ent->client->pers.netname);
 
     ent->client->pers.connected = true;
     return NULL;
