@@ -500,7 +500,7 @@ void HTTP_SetServer(const char *url)
 
     // use default URL for servers that don't specify one. treat 404 from
     // default repository as fatal error and revert to UDP downloading.
-    if (!url) {
+    if (!url || !*url) {
         url = cl_http_default_url->string;
         download_default_repo = true;
     } else {

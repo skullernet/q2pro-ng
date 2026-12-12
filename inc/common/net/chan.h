@@ -63,7 +63,7 @@ typedef struct {
 } netchan_t;
 
 extern cvar_t       *net_qport;
-extern cvar_t       *net_maxmsglen;
+extern cvar_t       *net_packetlen;
 
 void Netchan_Init(void);
 void Netchan_OutOfBand(netsrc_t sock, const netadr_t *adr,

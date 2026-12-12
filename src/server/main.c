@@ -533,9 +533,10 @@ A connection request that did not come from the master
 */
 
 typedef struct {
+    char        *info;
     int         protocol;   // minor version
     int         qport;
-    int         maxlength;
+    int         packetlen;
     bool        has_zlib;
     int         maxclients; // hidden client slots
 } conn_params_t;
@@ -549,53 +550,65 @@ typedef struct {
 
 static bool parse_basic_params(conn_params_t *p)
 {
-    // parse major protocol version
-    int protocol = Q_atoi(Cmd_Argv(1));
-    if (protocol != PROTOCOL_VERSION_MAJOR)
-        return reject("Unsupported protocol version %d.\n", protocol);
+    char *val;
 
-    p->qport = Q_atoi(Cmd_Argv(2));
+    // validate userinfo
+    p->info = Cmd_Argv(1);
+    if (!Info_Validate(p->info))
+        return reject("Invalid userinfo string.\n");
+
+    // parse major protocol version
+    val = Info_ValueForKey(p->info, "major_ver");
+    if (Q_atoi(val) != PROTOCOL_VERSION_MAJOR)
+        return reject("Unsupported protocol version.\n");
 
     // parse minor protocol version
-    p->protocol = Q_atoi(Cmd_Argv(5));
+    val = Info_ValueForKey(p->info, "minor_ver");
+    p->protocol = Q_atoi(val);
     if (p->protocol < PROTOCOL_VERSION_MINOR_OLDEST)
         return reject("Your client version is too old for this server.\n");
+    p->protocol = min(p->protocol, PROTOCOL_VERSION_MINOR);
 
-    if (p->protocol > PROTOCOL_VERSION_MINOR)
-        p->protocol = PROTOCOL_VERSION_MINOR;
+    // parse qport
+    val = Info_ValueForKey(p->info, "qport");
+    p->qport = Q_atoi(val) & 0xff;
 
     // set maximum packet length
-    p->maxlength = Q_atoi(Cmd_Argv(6));
-    if (p->maxlength < 0 || p->maxlength > MAX_PACKETLEN_WRITABLE)
-        return reject("Invalid maximum message length.\n");
+    if (NET_IsLocalAddress(&net_from)) {
+        // use maximum allowed packetlen for loopback
+        p->packetlen = MAX_PACKETLEN_WRITABLE;
+    } else {
+        val = Info_ValueForKey(p->info, "packetlen");
+        p->packetlen = Q_atoi(val);
 
-    // 0 means highest available
-    if (!p->maxlength)
-        p->maxlength = MAX_PACKETLEN_WRITABLE;
+        // 0 means highest available
+        if (!p->packetlen)
+            p->packetlen = MAX_PACKETLEN_WRITABLE;
 
-    if (!NET_IsLocalAddress(&net_from) && net_maxmsglen->integer > 0) {
         // cap to server defined maximum value
-        if (p->maxlength > net_maxmsglen->integer)
-            p->maxlength = net_maxmsglen->integer;
+        if (net_packetlen->integer > 0)
+            p->packetlen = min(p->packetlen, net_packetlen->integer);
+
+        // don't allow too small packets
+        p->packetlen = Q_clip(p->packetlen, MIN_PACKETLEN, MAX_PACKETLEN_WRITABLE);
     }
 
-    // don't allow too small packets
-    if (p->maxlength < MIN_PACKETLEN)
-        p->maxlength = MIN_PACKETLEN;
-
     // set zlib
-    p->has_zlib = Q_atoi(Cmd_Argv(7));
+    val = Info_ValueForKey(p->info, "zlib");
+    p->has_zlib = Q_atoi(val);
 
     return true;
 }
 
-static bool check_challenge(void)
+static bool check_challenge(conn_params_t *p)
 {
     uint8_t out[CHALLENGE_SIZE];
     uint8_t buf[CHALLENGE_SIZE];
     gtime_t time;
+    char   *val;
 
-    if (!COM_ParseHexString(buf, Cmd_Argv(3), sizeof(buf)))
+    val = Info_ValueForKey(p->info, "challenge");
+    if (!COM_ParseHexString(buf, val, sizeof(buf)))
         return false;
 
     time  = svs.realtime >> CHALLENGE_SHIFT;
@@ -608,24 +621,20 @@ static bool check_challenge(void)
 static bool permit_connection(conn_params_t *p)
 {
     addrmatch_t *match;
-    int count;
-    client_t *cl;
-    const char *s;
 
     // loopback clients are permitted without any checks
     if (NET_IsLocalAddress(&net_from))
         return true;
 
     // see if the challenge is valid
-    if (!check_challenge())
+    if (!check_challenge(p))
         return reject("Bad challenge.\n");
 
     // check for banned address
     if ((match = SV_MatchAddress(&sv_banlist, &net_from)) != NULL) {
-        s = match->comment;
-        if (!*s) {
+        const char *s = match->comment;
+        if (!*s)
             s = "Your IP address is banned from this server.";
-        }
         return reject("%s\nConnection refused.\n", s);
     }
 
@@ -639,9 +648,11 @@ static bool permit_connection(conn_params_t *p)
 
     // limit number of connections from single IPv4 address or /48 IPv6 network
     if (sv_iplimit->integer > 0) {
-        count = 0;
+        int count = 0;
+        client_t *cl;
+
         FOR_EACH_CLIENT(cl) {
-            netadr_t *adr = &cl->netchan.remote_address;
+            const netadr_t *adr = &cl->netchan.remote_address;
 
             if (net_from.type != adr->type)
                 continue;
@@ -655,6 +666,7 @@ static bool permit_connection(conn_params_t *p)
             else
                 count += 2;
         }
+
         if (count / 2 >= sv_iplimit->integer) {
             if (net_from.type == NA_IP6)
                 return reject("Too many connections from your IPv6 network.\n");
@@ -666,28 +678,20 @@ static bool permit_connection(conn_params_t *p)
     return true;
 }
 
-static bool parse_userinfo(conn_params_t *params, char *userinfo)
+static bool parse_userinfo(conn_params_t *p, char *userinfo)
 {
-    char *info, *s;
-    char name[MAX_CLIENT_NAME];
+    char name[MAX_CLIENT_NAME], *s;
 
-    // validate userinfo
-    info = Cmd_Argv(4);
-    if (!info[0])
-        return reject("Empty userinfo string.\n");
-
-    if (!Info_Validate(info))
-        return reject("Malformed userinfo string.\n");
-
-    Info_ValueForKeyBuffer(info, "name", name, sizeof(name));
+    // validate name
+    Info_ValueForKeyBuffer(p->info, "name", name, sizeof(name));
     if (COM_IsSpace(name))
         return reject("Please set your name before connecting.\n");
 
     // allow them to use reserved slots if they know the password
-    params->maxclients = svs.maxclients;
+    p->maxclients = svs.maxclients;
 
     // check password
-    s = Info_ValueForKey(info, "password");
+    s = Info_ValueForKey(p->info, "password");
     if (sv_password->string[0]) {
         if (!s[0])
             return reject("Please set your password before connecting.\n");
@@ -704,11 +708,20 @@ static bool parse_userinfo(conn_params_t *params, char *userinfo)
                strcmp(sv_reserved_password->string, s)) {
         // if no reserved password is set on the server, do not allow
         // anyone to access reserved slots at all
-        params->maxclients = svs.maxclients_soft;
+        p->maxclients = svs.maxclients_soft;
     }
 
     // copy userinfo off
-    Q_strlcpy(userinfo, info, MAX_INFO_STRING);
+    Q_strlcpy(userinfo, p->info, MAX_INFO_STRING);
+
+    if (sv_password->string[0] || sv_reserved_password->string[0]) {
+        // unset password key to make game mod happy
+        Info_RemoveKey(userinfo, "password");
+    }
+
+    // force the IP key/value pair so the game can filter based on ip
+    if (!Info_SetValueForKey(userinfo, "ip", NET_AdrToString(&net_from)))
+        return reject("Oversize userinfo string.\n");
 
     return true;
 }
@@ -759,16 +772,13 @@ static client_t *find_client_slot(conn_params_t *params)
 
 static void send_connect_packet(client_t *newcl)
 {
-    const char *dlstring1   = "";
-    const char *dlstring2   = "";
+    char extra[MAX_INFO_STRING];
 
-    if (sv_downloadserver->string[0]) {
-        dlstring1 = " dlserver=";
-        dlstring2 = sv_downloadserver->string;
-    }
+    extra[0] = 0;
+    Info_SetValueForKey(extra, "map", sv.name);
+    Info_SetValueForKey(extra, "dlserver", sv_downloadserver->string);
 
-    Netchan_OutOfBand(NS_SERVER, &net_from, "client_connect%s%s map=%s",
-                      dlstring1, dlstring2, sv.name);
+    Netchan_OutOfBand(NS_SERVER, &net_from, "client_connect \"%s\"\n", extra);
 }
 
 static void SVC_DirectConnect(void)
@@ -822,7 +832,7 @@ static void SVC_DirectConnect(void)
     }
 
     // setup netchan
-    Netchan_Setup(&newcl->netchan, NS_SERVER, &net_from, params.qport, params.maxlength);
+    Netchan_Setup(&newcl->netchan, NS_SERVER, &net_from, params.qport, params.packetlen);
 
     // parse some info from the info strings
     SV_UserinfoChanged(newcl);

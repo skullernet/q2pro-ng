@@ -2052,12 +2052,17 @@ qvm_exported void G_ClientUserinfoChanged(int clientnum)
 ===========
 ClientConnect
 
-Called when a player begins connecting to the server.
-The game can refuse entrance to a client by returning false.
-If the client is allowed, the connection process will continue
-and eventually get to ClientBegin()
-Changing levels will NOT cause this to be called again, but
-loadgames will.
+Called when a player begins connecting to the server. The game can refuse
+entrance to a client by returning non-NULL rejection reason.
+
+If the client is allowed, the connection process will continue and eventually
+get to ClientBegin().
+
+Changing levels will NOT cause this to be called again, but loadgames will.
+
+Certain userinfo keys like ip, qport, challenge, etc are guaranteed to be valid
+ONLY during ClientConnect(). They can be unset or set to arbitrary values by
+user later.
 ============
 */
 qvm_exported const char *G_ClientConnect(int clientnum)

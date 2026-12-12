@@ -100,10 +100,10 @@ static cvar_t       *showdrop;
 #define SEQ_MASK    (FRG_BIT - 1)
 
 cvar_t      *net_qport;
-cvar_t      *net_maxmsglen;
+cvar_t      *net_packetlen;
 
 // allow either 0 (no hard limit), or an integer between 512 and 4086
-static void net_maxmsglen_changed(cvar_t *self)
+static void net_packetlen_changed(cvar_t *self)
 {
     if (self->integer) {
         Cvar_ClampInteger(self, MIN_PACKETLEN, MAX_PACKETLEN_WRITABLE);
@@ -124,9 +124,9 @@ void Netchan_Init(void)
 #endif
 
     // pick a port value that should be nice and random
-    net_qport = Cvar_Get("qport", va("%"PRId64, Sys_Timestamp() & 0xffff), 0);
-    net_maxmsglen = Cvar_Get("net_maxmsglen", va("%d", MAX_PACKETLEN_WRITABLE_DEFAULT), 0);
-    net_maxmsglen->changed = net_maxmsglen_changed;
+    net_qport = Cvar_Get("qport", va("%d", (int)(Sys_Timestamp() & 0xff)), CVAR_USERINFO);
+    net_packetlen = Cvar_Get("packetlen", va("%d", MAX_PACKETLEN_WRITABLE_DEFAULT), CVAR_USERINFO);
+    net_packetlen->changed = net_packetlen_changed;
 }
 
 /*

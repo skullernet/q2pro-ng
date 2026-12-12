@@ -220,7 +220,6 @@ Resend a connect message if the last one has timed out
 void CL_CheckForResend(void)
 {
     char userinfo[MAX_INFO_STRING];
-    int maxmsglen;
 
     if (cls.demo.playback) {
         return;
@@ -269,16 +268,15 @@ void CL_CheckForResend(void)
     cls.userinfo_modified = 0;
     cls.quakePort = net_qport->integer & 0xff;
 
-    // use maximum allowed msglen for loopback
-    maxmsglen = net_maxmsglen->integer;
-    if (NET_IsLocalAddress(&cls.serverAddress)) {
-        maxmsglen = MAX_PACKETLEN_WRITABLE;
-    }
-
     Cvar_BitInfo(userinfo, CVAR_USERINFO);
-    Netchan_OutOfBand(NS_CLIENT, &cls.serverAddress,
-                      "connect %i %i \"%s\" \"%s\" %i %i %i\n", PROTOCOL_VERSION_MAJOR, cls.quakePort,
-                      cls.challenge, userinfo, PROTOCOL_VERSION_MINOR, maxmsglen, USE_ZLIB);
+
+    // set extra userinfo keys
+    Info_SetValueForKey(userinfo, "major_ver", STRINGIFY(PROTOCOL_VERSION_MAJOR));
+    Info_SetValueForKey(userinfo, "minor_ver", STRINGIFY(PROTOCOL_VERSION_MINOR));
+    Info_SetValueForKey(userinfo, "challenge", cls.challenge);
+    Info_SetValueForKey(userinfo, "zlib", STRINGIFY(USE_ZLIB));
+
+    Netchan_OutOfBand(NS_CLIENT, &cls.serverAddress, "connect \"%s\"\n", userinfo);
 }
 
 static void CL_RecentIP_g(void)
@@ -913,7 +911,6 @@ static void CL_ConnectionlessPacket(void)
 {
     char    string[MAX_STRING_CHARS];
     char    *s, *c;
-    int     i, j;
 
     MSG_BeginReading();
     MSG_ReadLong(); // skip the -1
@@ -955,9 +952,6 @@ static void CL_ConnectionlessPacket(void)
 
     // server connection
     if (!strcmp(c, "client_connect")) {
-        char mapname[MAX_QPATH];
-        bool got_server = false;
-
         if (cls.state < ca_connecting) {
             Com_DPrintf("Connect received while not connecting.  Ignored.\n");
             return;
@@ -971,34 +965,18 @@ static void CL_ConnectionlessPacket(void)
             return;
         }
 
-        mapname[0] = 0;
-
-        // parse additional parameters
-        j = Cmd_Argc();
-        for (i = 1; i < j; i++) {
-            s = Cmd_Argv(i);
-            if (!strncmp(s, "map=", 4)) {
-                Q_strlcpy(mapname, s + 4, sizeof(mapname));
-            } else if (!strncmp(s, "dlserver=", 9)) {
-                if (!got_server) {
-                    HTTP_SetServer(s + 9);
-                    got_server = true;
-                }
-            }
-        }
-
-        if (!got_server) {
-            HTTP_SetServer(NULL);
-        }
-
         Com_Printf("Connected to %s.\n", NET_AdrToString(&cls.serverAddress));
         Netchan_Close(&cls.netchan);
         Netchan_Setup(&cls.netchan, NS_CLIENT, &cls.serverAddress, cls.quakePort, 1024);
 
+        // parse additional parameters
+        s = Cmd_Argv(1);
+        Info_ValueForKeyBuffer(s, "map", cl.mapname, sizeof(cl.mapname)); // for levelshot screen
+        HTTP_SetServer(Info_ValueForKey(s, "dlserver"));
+
         CL_ClientCommand("new");
         cls.state = ca_connected;
         cls.connect_count = 0;
-        Q_strlcpy(cl.mapname, mapname, sizeof(cl.mapname)); // for levelshot screen
         return;
     }
 
