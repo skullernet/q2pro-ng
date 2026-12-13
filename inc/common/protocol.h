@@ -60,13 +60,11 @@ typedef enum {
     svc_bad,
     svc_nop,
     svc_zpacket,
-    svc_disconnect,
-    svc_reconnect,
-    svc_stringcmd,
-    svc_configstring,
     svc_serverdata,
     svc_configstringstream,
     svc_baselinestream,
+    svc_configstring,
+    svc_stringcmd,
     svc_frame,
 
     svc_num_types
@@ -80,8 +78,7 @@ typedef enum {
 typedef enum {
     clc_bad,
     clc_nop,
-    clc_move_nodelta,
-    clc_move_batched,
+    clc_move,
     clc_userinfo,
     clc_userinfo_delta,
     clc_stringcmd,

@@ -125,7 +125,7 @@ void SV_SpawnServer(const mapcmd_t *cmd)
         SV_ClientReset(client);
     }
 
-    SV_BroadcastCommand("changing map=%s\n", cmd->server);
+    SV_BroadcastCommand("changing \"\\map\\%s\"", cmd->server);
     SV_SendClientMessages();
     SV_SendAsyncPackets();
 
@@ -191,8 +191,6 @@ void SV_SpawnServer(const mapcmd_t *cmd)
 #if USE_SYSCON
     SV_SetConsoleTitle();
 #endif
-
-    SV_BroadcastCommand("reconnect\n");
 
     Com_Printf("-------------------------------------\n");
 }

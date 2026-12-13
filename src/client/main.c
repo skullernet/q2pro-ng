@@ -772,7 +772,6 @@ drop to full console
 */
 void CL_Changing_f(void)
 {
-    int i, j;
     char *s;
 
     if (cls.state < ca_connected) {
@@ -793,22 +792,18 @@ void CL_Changing_f(void)
         cge->ClearState();
 
     cls.state = ca_connected;   // not active anymore, but not disconnected
-    cl.mapname[0] = 0;
 
     CL_CheckForPause();
 
     CL_UpdateFrameTimes();
 
     // parse additional parameters
-    j = Cmd_Argc();
-    for (i = 1; i < j; i++) {
-        s = Cmd_Argv(i);
-        if (!strncmp(s, "map=", 4)) {
-            Q_strlcpy(cl.mapname, s + 4, sizeof(cl.mapname));
-        }
-    }
+    s = Cmd_Argv(1);
+    Info_ValueForKeyBuffer(s, "map", cl.mapname, sizeof(cl.mapname));
 
     SCR_BeginLoadingPlaque();
+
+    CL_ClientCommand("new");
 }
 
 /*

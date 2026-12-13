@@ -181,7 +181,8 @@ void SV_DropClient(client_t *client, const char *reason)
         print_drop_reason(client, reason, oldstate);
 
     // add the disconnect
-    MSG_WriteByte(svc_disconnect);
+    MSG_WriteByte(svc_stringcmd);
+    MSG_WriteString("disconnect");
     SV_ClientAddMessage(client, MSG_RELIABLE | MSG_CLEAR);
 
     SV_CleanClient(client);
@@ -1846,10 +1847,11 @@ static void SV_FinalMessage(const char *message, error_type_t type)
         MSG_WriteString(va("print \"%s\"", message));
     }
 
+    MSG_WriteByte(svc_stringcmd);
     if (type == ERR_RECONNECT)
-        MSG_WriteByte(svc_reconnect);
+        MSG_WriteString("reconnect");
     else
-        MSG_WriteByte(svc_disconnect);
+        MSG_WriteString("disconnect");
 
     // send it 3 times
     // stagger the packets to crutch operating system limited buffers

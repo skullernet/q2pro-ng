@@ -292,9 +292,6 @@ typedef struct {
         gtime_t     time_start;
         unsigned    time_frames;
         int         last_server_frame;  // number of server frame the last svc_frame was written
-        int         frames_written;     // number of frames written to demo file
-        int         frames_dropped;     // number of svc_frames that didn't fit
-        int         others_dropped;     // number of misc svc_* messages that didn't fit
         int         frames_read;        // number of frames read from demo file
         int64_t     last_snapshot_pos;  // file position of last snapshot
         gtime_t     starttime;          // server time of first demo frame
@@ -397,8 +394,7 @@ void CL_SendCmd(gtime_t delta);
 // parse.c
 //
 
-void CL_ParseServerMessage(void);
-bool CL_SeekDemoMessage(void);
+bool CL_ParseServerMessage(void);
 
 //
 // demo.c

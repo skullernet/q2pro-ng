@@ -477,10 +477,10 @@ static void SV_SetLastFrame(int lastframe)
 
 /*
 ==================
-SV_NewClientExecuteMove
+SV_ClientExecuteMove
 ==================
 */
-static void SV_NewClientExecuteMove(int c)
+static void SV_ClientExecuteMove(int c)
 {
     usercmd_t   cmds[MAX_PACKET_FRAMES][MAX_PACKET_USERCMDS];
     usercmd_t   *lastcmd, *cmd;
@@ -496,15 +496,15 @@ static void SV_NewClientExecuteMove(int c)
 
     moveIssued = true;
 
-    if (c == clc_move_nodelta) {
+    sv_client->packetloss = MSG_ReadByte();
+
+    if (MSG_ReadBit()) {
         lastframe = -1;
     } else {
         lastframe = sv_client->netchan.incoming_acknowledged;
     }
 
-    sv_client->packetloss = MSG_ReadByte();
-
-    numDups = MSG_ReadBits(3);
+    numDups = MSG_ReadBits(2);
     if (numDups >= MAX_PACKET_FRAMES) {
         SV_DropClient(sv_client, "too many frames in packet");
         return;
@@ -739,21 +739,20 @@ void SV_ExecuteClientMessage(client_t *client)
         case clc_nop:
             break;
 
+        case clc_move:
+            SV_ClientExecuteMove(c);
+            break;
+
         case clc_userinfo:
             SV_ParseFullUserinfo();
             break;
 
-        case clc_move_nodelta:
-        case clc_move_batched:
-            SV_NewClientExecuteMove(c);
+        case clc_userinfo_delta:
+            SV_ParseDeltaUserinfo();
             break;
 
         case clc_stringcmd:
             SV_ParseClientCommand();
-            break;
-
-        case clc_userinfo_delta:
-            SV_ParseDeltaUserinfo();
             break;
         }
 

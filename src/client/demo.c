@@ -184,13 +184,11 @@ void CL_EmitDemoFrame(void)
     if (msg_write.overflowed) {
         Com_WPrintf("%s: message buffer overflowed\n", __func__);
     } else if (cls.demo.buffer.cursize + msg_write.cursize > cls.demo.buffer.maxsize) {
-        Com_DPrintf("Demo frame overflowed (%u + %u > %u)\n",
-                    cls.demo.buffer.cursize, msg_write.cursize, cls.demo.buffer.maxsize);
-        cls.demo.frames_dropped++;
+        Com_WPrintf("Demo frame overflowed (%u + %u > %u)\n",
+                     cls.demo.buffer.cursize, msg_write.cursize, cls.demo.buffer.maxsize);
     } else {
         SZ_Write(&cls.demo.buffer, msg_write.data, msg_write.cursize);
         cls.demo.last_server_frame = cl.frame.number;
-        cls.demo.frames_written++;
     }
 
     SZ_Clear(&msg_write);
@@ -199,32 +197,6 @@ void CL_EmitDemoFrame(void)
 static size_t format_demo_size(char *buffer, size_t size)
 {
     return Com_FormatSizeLong(buffer, size, FS_Tell(cls.demo.recording));
-}
-
-static size_t format_demo_status(char *buffer, size_t size)
-{
-    size_t len = format_demo_size(buffer, size);
-    int min, sec, frames = cls.demo.frames_written;
-
-    sec = frames / BASE_FRAMERATE; frames %= BASE_FRAMERATE;
-    min = sec / 60; sec %= 60;
-
-    len += Q_scnprintf(buffer + len, size - len, ", %d:%02d.%d",
-                       min, sec, frames);
-
-    if (cls.demo.frames_dropped) {
-        len += Q_scnprintf(buffer + len, size - len, ", %d frame%s dropped",
-                           cls.demo.frames_dropped,
-                           cls.demo.frames_dropped == 1 ? "" : "s");
-    }
-
-    if (cls.demo.others_dropped) {
-        len += Q_scnprintf(buffer + len, size - len, ", %d message%s dropped",
-                           cls.demo.others_dropped,
-                           cls.demo.others_dropped == 1 ? "" : "s");
-    }
-
-    return len;
 }
 
 /*
@@ -254,9 +226,6 @@ void CL_Stop_f(void)
     FS_CloseFile(cls.demo.recording);
     cls.demo.recording = 0;
     cls.demo.paused = false;
-    cls.demo.frames_written = 0;
-    cls.demo.frames_dropped = 0;
-    cls.demo.others_dropped = 0;
 
 // print some statistics
     Com_Printf("Stopped demo (%s).\n", buffer);
@@ -304,7 +273,7 @@ static void CL_Record_f(void)
     }
 
     if (cls.demo.recording) {
-        format_demo_status(buffer, sizeof(buffer));
+        format_demo_size(buffer, sizeof(buffer));
         Com_Printf("Already recording (%s).\n", buffer);
         return;
     }
@@ -713,7 +682,7 @@ void CL_EmitDemoSnapshot(void)
     }
 
     if (msg_write.overflowed) {
-        Com_DWPrintf("%s: message buffer overflowed\n", __func__);
+        Com_WPrintf("%s: message buffer overflowed\n", __func__);
     } else {
         snap = Z_Malloc(sizeof(*snap) + msg_write.cursize - 1);
         snap->framenum = cls.demo.frames_read - 1;
@@ -925,7 +894,7 @@ static void CL_Seek_f(void)
             SZ_InitRead(&msg_read, snap->data, snap->msglen);
 
             cls.demo.frames_read = snap->framenum;
-            CL_SeekDemoMessage();
+            CL_ParseServerMessage();
             Com_DPrintf("[%d] after snap parse %d\n", cls.demo.frames_read, cl.frame.number);
         } else if (back_seek) {
             Com_Printf("Couldn't seek backwards without snapshots!\n");
@@ -949,7 +918,7 @@ static void CL_Seek_f(void)
             return;
         }
 
-        if (CL_SeekDemoMessage())
+        if (CL_ParseServerMessage())
             goto done;
         CL_EmitDemoSnapshot();
     }

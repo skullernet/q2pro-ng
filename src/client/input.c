@@ -858,13 +858,7 @@ static void CL_SendBatchedCmd(void)
     // begin a client move command
     MSG_BeginWriting();
 
-    // let the server know what the last frame we
-    // got was, so the next message can be delta compressed
-    if (cl_nodelta->integer || !cl.frame.valid /*|| cls.demowaiting*/) {
-        MSG_WriteByte(clc_move_nodelta); // no compression
-    } else {
-        MSG_WriteByte(clc_move_batched);
-    }
+    MSG_WriteByte(clc_move);
 
     // send packet loss percentage
     if (cls.netchan.total_received)
@@ -872,8 +866,12 @@ static void CL_SendBatchedCmd(void)
     else
         MSG_WriteByte(0);
 
+    // no compression flag
+    MSG_WriteBit(cl_nodelta->integer || !cl.frame.valid);
+
+    // number of backup frames
     numDups = Cvar_ClampInteger(cl_packetdup, 0, MAX_PACKET_FRAMES - 1);
-    MSG_WriteBits(numDups, 3);
+    MSG_WriteBits(numDups, 2);
 
     // send this and the previous cmds in the message, so
     // if the last packet was dropped, it can be recovered

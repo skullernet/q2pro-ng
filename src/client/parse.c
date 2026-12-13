@@ -462,12 +462,14 @@ static void CL_ParseServerCommand(void)
     }
 
     if (!strcmp(s, "reconnect")) {
-        cls.state = ca_connected;
-        Com_Printf("Reconnecting...\n");
-        CL_ClientCommand("new");
+        CL_ParseReconnect();
         return;
     }
 
+    if (!strcmp(s, "disconnect"))
+        Com_Error(ERR_DISCONNECT, "Server disconnected");
+
+    // pass the rest of commands to cgame
     if (cge)
         cge->ServerCommand();
 }
@@ -516,12 +518,15 @@ static void CL_ParseZPacket(void)
 /*
 =====================
 CL_ParseServerMessage
+
+Returns true if demo seeking should be aborted (got serverdata).
 =====================
 */
-void CL_ParseServerMessage(void)
+bool CL_ParseServerMessage(void)
 {
     int         cmd, index;
     uint32_t    readcount;
+    bool        serverdata = false;
 
 #if USE_DEBUG
     if (cl_shownet->integer == 1) {
@@ -544,7 +549,7 @@ void CL_ParseServerMessage(void)
         }
 
         cmd = MSG_ReadByte();
-        SHOWNET(2, "%3u:%s\n", msg_read.readcount - 1, MSG_ServerCommandString(cmd));
+        SHOWNET(2, "%3u:%s\n", readcount, MSG_ServerCommandString(cmd));
 
         // other commands
         switch (cmd) {
@@ -554,141 +559,43 @@ void CL_ParseServerMessage(void)
 
         case svc_nop:
             break;
-
-        case svc_disconnect:
-            Com_Error(ERR_DISCONNECT, "Server disconnected");
-            break;
-
-        case svc_reconnect:
-            CL_ParseReconnect();
-            return;
-
-        case svc_stringcmd:
-            CL_ParseServerCommand();
-            break;
-
-        case svc_serverdata:
-            CL_ParseServerData();
-            continue;
-
-        case svc_configstring:
-            index = MSG_ReadShort();
-            CL_ParseConfigstring(index);
-            break;
-
-        case svc_frame:
-            CL_ParseFrame();
-            continue;
 
         case svc_zpacket:
             CL_ParseZPacket();
             continue;
 
+        case svc_serverdata:
+            CL_ParseServerData();
+            serverdata = true;
+            continue;
+
         case svc_configstringstream:
-            while (1) {
-                index = MSG_ReadShort();
-                if (index == MAX_CONFIGSTRINGS) {
-                    break;
-                }
+            while ((index = MSG_ReadShort()) != MAX_CONFIGSTRINGS)
                 CL_ParseConfigstring(index);
-            }
-            break;
+            continue;
 
         case svc_baselinestream:
             MSG_AlignBits();
-            while (1) {
-                index = MSG_ReadBits(ENTITYNUM_BITS);
-                if (index == ENTITYNUM_NONE) {
-                    break;
-                }
+            while ((index = MSG_ReadBits(ENTITYNUM_BITS)) != ENTITYNUM_NONE)
                 CL_ParseBaseline(index);
-            }
             continue;
-        }
 
-        // if recording demos, copy off protocol invariant stuff
-        if (cls.demo.recording && !cls.demo.paused) {
-            uint32_t len = msg_read.readcount - readcount;
-
-            // it is very easy to overflow standard 1390 bytes
-            // demo frame with modern servers... attempt to preserve
-            // reliable messages at least, assuming they come first
-            if (cls.demo.buffer.cursize + len < cls.demo.buffer.maxsize) {
-                SZ_Write(&cls.demo.buffer, msg_read.data + readcount, len);
-            } else {
-                cls.demo.others_dropped++;
-            }
-        }
-    }
-}
-
-/*
-=====================
-CL_SeekDemoMessage
-
-A variant of ParseServerMessage that skips over non-important action messages,
-used for seeking in demos. Returns true if seeking should be aborted (got serverdata).
-=====================
-*/
-bool CL_SeekDemoMessage(void)
-{
-    int         cmd, index;
-    bool        serverdata = false;
-
-#if USE_DEBUG
-    if (cl_shownet->integer == 1) {
-        Com_LPrintf(PRINT_DEVELOPER, "%u ", msg_read.cursize);
-    } else if (cl_shownet->integer >= 2) {
-        Com_LPrintf(PRINT_DEVELOPER, "------------------\n");
-    }
-#endif
-
-    msg_read.allowunderflow = false;
-
-//
-// parse the message
-//
-    while (1) {
-        if (msg_read.readcount == msg_read.cursize) {
-            SHOWNET(2, "%3u:END OF MESSAGE\n", msg_read.readcount);
-            break;
-        }
-
-        cmd = MSG_ReadByte();
-        SHOWNET(2, "%3u:%s\n", msg_read.readcount - 1, MSG_ServerCommandString(cmd));
-
-        // other commands
-        switch (cmd) {
-        default:
-            Com_Error(ERR_DROP, "%s: illegible server message: %d", __func__, cmd);
-            break;
-
-        case svc_nop:
-            break;
-
-        case svc_disconnect:
-        case svc_reconnect:
-            Com_Error(ERR_DISCONNECT, "Server disconnected");
+        case svc_configstring:
+            CL_ParseConfigstring(MSG_ReadShort());
             break;
 
         case svc_stringcmd:
             CL_ParseServerCommand();
             break;
 
-        case svc_serverdata:
-            CL_ParseServerData();
-            serverdata = true;
-            break;
-
-        case svc_configstring:
-            index = MSG_ReadShort();
-            CL_ParseConfigstring(index);
-            break;
-
         case svc_frame:
             CL_ParseFrame();
             continue;
         }
+
+        // if recording demos, copy off protocol invariant stuff
+        if (cls.demo.recording && !cls.demo.paused)
+            SZ_Write(&cls.demo.buffer, msg_read.data + readcount, msg_read.readcount - readcount);
     }
 
     return serverdata;

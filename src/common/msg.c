@@ -987,13 +987,11 @@ static const char *const svc_names[svc_num_types] = {
     SVC(bad),
     SVC(nop),
     SVC(zpacket),
-    SVC(disconnect),
-    SVC(reconnect),
-    SVC(stringcmd),
-    SVC(configstring),
     SVC(serverdata),
     SVC(configstringstream),
     SVC(baselinestream),
+    SVC(configstring),
+    SVC(stringcmd),
     SVC(frame),
 };
 
