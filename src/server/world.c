@@ -115,84 +115,6 @@ void SV_ClearWorld(void)
     }
 }
 
-/*
-===============
-SV_LinkEdict
-
-Links entity to PVS leafs.
-===============
-*/
-
-#define MAX_TOTAL_ENT_LEAFS     4096
-
-static void SV_LinkEdict(const cm_t *cm, edict_t *ent, server_entity_t *sent)
-{
-    const mleaf_t  *leafs[MAX_TOTAL_ENT_LEAFS];
-    int             clusters[MAX_TOTAL_ENT_LEAFS];
-    int             i, j, num_leafs, num_clusters;
-
-    // set the size
-    ent->r.size = Box3_Size(ent->r.box);
-
-    // set the abs box
-    if (ent->r.solid == SOLID_BSP && !Vec3_IsEmpty(ent->s.angles)) {
-        // expand for rotation
-        ent->r.absbox = Box3_Translate(Box3_FromRotated(ent->r.box), ent->s.origin);
-    } else if (ent->r.solid == SOLID_NOT && ent->s.renderfx & RF_BEAM) {
-        ent->r.absbox = Box3_AddPoint(Box3_FromPoint(ent->s.old_origin), ent->s.origin);
-    } else { // normal
-        ent->r.absbox = Box3_Translate(ent->r.box, ent->s.origin);
-    }
-
-    // because movement is clipped an epsilon away from an actual edge,
-    // we must fully check even when bounding boxes don't quite touch
-    ent->r.absbox = Box3_Expand(ent->r.absbox, 1);
-
-// link to PVS leafs
-    ent->r.areanum = 0;
-    ent->r.areanum2 = 0;
-
-    // get all leafs, including solids
-    num_leafs = CM_BoxLeafs(cm, ent->r.absbox, leafs, q_countof(leafs));
-    num_clusters = 0;
-
-    if (num_leafs == q_countof(leafs) && sv.state == ss_loading)
-        Com_DPrintf("Object %d touching %d leafs at %s\n", SV_NumForEdict(ent), num_leafs, btos(ent->r.absbox));
-
-    // set areas
-    for (i = 0; i < num_leafs; i++) {
-        int area, cluster;
-
-        area = leafs[i]->area;
-        if (area) {
-            // doors may legally straggle two areas,
-            // but nothing should evern need more than that
-            if (ent->r.areanum && ent->r.areanum != area) {
-                if (ent->r.areanum2 && ent->r.areanum2 != area && sv.state == ss_loading)
-                    Com_DPrintf("Object %d touching 3 areas at %s\n", SV_NumForEdict(ent), btos(ent->r.absbox));
-                ent->r.areanum2 = area;
-            } else
-                ent->r.areanum = area;
-        }
-
-        // find unique clusters
-        cluster = leafs[i]->cluster;
-        if (cluster != -1) {
-            for (j = 0; j < num_clusters; j++)
-                if (clusters[j] == cluster)
-                    break;
-            if (j == num_clusters)
-                clusters[num_clusters++] = cluster;
-        }
-    }
-
-    if (num_clusters > sent->num_clusters)
-        Z_ARRAY_GROW(sent->clusternums, num_clusters - 1, TAG_SERVER);
-    sent->num_clusters = num_clusters;
-    for (i = 0; i < num_clusters; i++)
-        sent->clusternums[i] = clusters[i];
-}
-
 void PF_UnlinkEdict(edict_t *ent)
 {
     if (!ent)
@@ -219,6 +141,41 @@ static uint32_t SV_PackSolid(const edict_t *ent)
     return MSG_PackSolid(box);
 }
 
+static void SV_BoxLeafs_cb(const mleaf_t *leaf, void *arg)
+{
+    edict_t *ent = arg;
+    int i, area, cluster;
+
+    area = leaf->area;
+    if (area) {
+        // doors may legally straggle two areas,
+        // but nothing should ever need more than that
+        if (ent->r.areanum && ent->r.areanum != area) {
+            if (ent->r.areanum2 && ent->r.areanum2 != area)
+                ent->r.areanum2 = ent->r.areanum = -1;
+            else
+                ent->r.areanum2 = area;
+        } else
+            ent->r.areanum = area;
+    }
+
+    // find unique clusters
+    cluster = leaf->cluster;
+    if (cluster < 0)
+        return;     // not a visible leaf
+
+    server_entity_t *sent = &sv.entities[ent->s.number];
+    if (sent->num_clusters == MAX_ENT_CLUSTERS)
+        return;     // sanity check
+
+    for (i = 0; i < sent->num_clusters; i++)
+        if (sent->clusternums[i] == cluster)
+            return;     // already have the cluster we want
+
+    // add new cluster
+    Z_ARRAY_APPEND(sent->clusternums, sent->num_clusters, cluster, TAG_SERVER);
+}
+
 void PF_LinkEdict(edict_t *ent)
 {
     server_entity_t *sent;
@@ -243,6 +200,11 @@ void PF_LinkEdict(edict_t *ent)
 
     Q_assert_soft(ent->s.number == entnum);
 
+    sent = sv.entities + entnum;
+
+    // set the size
+    ent->r.size = Box3_Size(ent->r.box);
+
     // encode the size into the entity_state for client prediction
     switch (ent->r.solid) {
     case SOLID_BBOX:
@@ -256,9 +218,37 @@ void PF_LinkEdict(edict_t *ent)
         break;
     }
 
-    sent = sv.entities + entnum;
+    // set the abs box
+    if (ent->r.solid == SOLID_BSP && !Vec3_IsEmpty(ent->s.angles)) {
+        // expand for rotation
+        ent->r.absbox = Box3_Translate(Box3_FromRotated(ent->r.box), ent->s.origin);
+    } else if (ent->r.solid == SOLID_NOT && ent->s.renderfx & RF_BEAM) {
+        ent->r.absbox = Box3_AddPoint(Box3_FromPoint(ent->s.old_origin), ent->s.origin);
+    } else { // normal
+        ent->r.absbox = Box3_Translate(ent->r.box, ent->s.origin);
+    }
 
-    SV_LinkEdict(&sv.cm, ent, sent);
+    // because movement is clipped an epsilon away from an actual edge,
+    // we must fully check even when bounding boxes don't quite touch
+    ent->r.absbox = Box3_Expand(ent->r.absbox, 1);
+
+// link to PVS leafs
+    ent->r.areanum = 0;
+    ent->r.areanum2 = 0;
+    sent->num_clusters = 0;
+
+    boxleafs_t list = {
+        .box = ent->r.absbox,
+        .cb  = SV_BoxLeafs_cb,
+        .arg = ent
+    };
+    CM_BoxLeafs_r(&list, sv.cm.cache->nodes);
+
+    if (ent->r.areanum == -1 && sv.state == ss_loading)
+        Com_DPrintf("Object %d touching 3 areas at %s\n", ent->s.number, btos(ent->r.absbox));
+
+    if (sent->num_clusters == MAX_ENT_CLUSTERS && sv.state == ss_loading)
+        Com_DPrintf("Object %d touching %d clusters at %s\n", ent->s.number, sent->num_clusters, btos(ent->r.absbox));
 
     // if first time, make sure old_origin is valid
     if (!ent->r.linkcount && !(ent->s.renderfx & RF_BEAM))

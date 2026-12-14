@@ -142,7 +142,7 @@ typedef struct {
     bool            inuse;
     bool            linked;
     uint32_t        linkcount;
-    uint32_t        areanum, areanum2;
+    int32_t         areanum, areanum2;  // -1 if too many areas
     svflags_t       svflags;        // SVF_NOCLIENT, SVF_DEADMONSTER, SVF_MONSTER, etc
     box3_t          box, absbox;
     vec3_t          size;

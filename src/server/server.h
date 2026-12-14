@@ -72,6 +72,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SV_PAUSED 0
 #endif
 
+#define MAX_ENT_CLUSTERS    256
+
 typedef struct {
     int         number;
     int         num_entities;

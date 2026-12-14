@@ -49,19 +49,13 @@ contents_t  CM_TransformedPointContents(vec3_t p, const mnode_t *headnode,
 trace_t     CM_BoxTrace(const trace_args_t *args, const mnode_t *headnode);
 trace_t     CM_TransformedBoxTrace(const trace_args_t *args,
                                    const mnode_t *headnode, vec3_t origin, vec3_t angles);
+typedef struct {
+    box3_t box;
+    void (*cb)(const mleaf_t *, void *);
+    void *arg;
+} boxleafs_t;
 
-// call with topnode set to the headnode, returns with topnode
-// set to the first node that splits the box
-int CM_BoxLeafs_headnode(box3_t box, const mleaf_t **list,
-                         int listsize, const mnode_t *headnode);
-
-static inline int CM_BoxLeafs(const cm_t *cm, box3_t box,
-                              const mleaf_t **list, int listsize)
-{
-    if (!cm->cache)
-        return 0;   // map not loaded
-    return CM_BoxLeafs_headnode(box, list, listsize, cm->cache->nodes);
-}
+void CM_BoxLeafs_r(const boxleafs_t *list, const mnode_t *node);
 
 static inline const mleaf_t *CM_PointLeaf(const cm_t *cm, vec3_t p)
 {

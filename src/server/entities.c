@@ -178,6 +178,9 @@ static bool SV_EntityVisible(int e, const visrow_t *mask)
 {
     const server_entity_t *ent = &sv.entities[e];
 
+    if (ent->num_clusters == MAX_ENT_CLUSTERS)
+        return true;    // assume we missed some clusters
+
     for (int i = 0; i < ent->num_clusters; i++)
         if (Q_IsBitSet(mask, ent->clusternums[i]))
             return true;

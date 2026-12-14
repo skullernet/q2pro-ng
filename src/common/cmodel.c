@@ -375,45 +375,27 @@ const mnode_t *CM_HeadnodeForBox(box3_t box)
 
 /*
 =============
-CM_BoxLeafnums
+CM_BoxLeafs_r
 
 Fills in a list of all the leafs touched
 =============
 */
-static int              leaf_count, leaf_maxcount;
-static const mleaf_t    **leaf_list;
-static box3_t           leaf_box;
-
-static void CM_BoxLeafs_r(const mnode_t *node)
+void CM_BoxLeafs_r(const boxleafs_t *list, const mnode_t *node)
 {
     while (node->plane) {
-        box_plane_t s = BoxOnPlaneSideFast(&leaf_box, node->plane);
+        box_plane_t s = BoxOnPlaneSideFast(&list->box, node->plane);
         if (s == BOX_INFRONT) {
             node = node->children[0];
         } else if (s == BOX_BEHIND) {
             node = node->children[1];
         } else {
             // go down both
-            CM_BoxLeafs_r(node->children[0]);
+            CM_BoxLeafs_r(list, node->children[0]);
             node = node->children[1];
         }
     }
 
-    if (leaf_count < leaf_maxcount)
-        leaf_list[leaf_count++] = (const mleaf_t *)node;
-}
-
-int CM_BoxLeafs_headnode(box3_t box, const mleaf_t **list,
-                         int listsize, const mnode_t *headnode)
-{
-    leaf_list = list;
-    leaf_count = 0;
-    leaf_maxcount = listsize;
-    leaf_box = box;
-
-    CM_BoxLeafs_r(headnode);
-
-    return leaf_count;
+    list->cb((const mleaf_t *)node, list->arg);
 }
 
 /*
@@ -661,11 +643,13 @@ static void CM_TraceToLeaf(const mleaf_t *leaf)
 CM_TestInLeaf
 ================
 */
-static void CM_TestInLeaf(const mleaf_t *leaf)
+static void CM_TestInLeaf(const mleaf_t *leaf, void *arg)
 {
     int         k;
     mbrush_t    *b, **leafbrush;
 
+    if (trace_trace.allsolid)
+        return;
     if (!(leaf->contents & trace_contents))
         return;
     // trace line against all brushes in the leaf
@@ -803,17 +787,11 @@ trace_t CM_BoxTrace(const trace_args_t *args, const mnode_t *headnode)
     // check for position test special case
     //
     if (Vec3_IsEqual(args->start, args->end)) {
-        const mleaf_t  *leafs[4096];
-        int             num_leafs;
-        box3_t          box;
-
-        box = Box3_Expand(Box3_Translate(args->box, args->start), 1);
-        num_leafs = CM_BoxLeafs_headnode(box, leafs, q_countof(leafs), headnode);
-        for (i = 0; i < num_leafs; i++) {
-            CM_TestInLeaf(leafs[i]);
-            if (trace_trace.allsolid)
-                break;
-        }
+        boxleafs_t list = {
+            .box = Box3_Expand(Box3_Translate(args->box, args->start), 1),
+            .cb  = CM_TestInLeaf
+        };
+        CM_BoxLeafs_r(&list, headnode);
         trace_trace.endpos = args->start;
         return trace_trace;
     }
@@ -966,8 +944,11 @@ bool CM_AreasConnected(const cm_t *cm, int area1, int area2)
     if (map_noareas->integer) {
         return true;
     }
-    if (area1 < 1 || area2 < 1) {
+    if (area1 == 0 || area2 == 0) {
         return false;
+    }
+    if (area1 < 0 || area2 < 0) {
+        return true;
     }
     if (area1 >= cm->cache->numareas || area2 >= cm->cache->numareas) {
         Com_EPrintf("%s: area > numareas\n", __func__);
@@ -992,16 +973,16 @@ This is used by the client refreshes to cull visibility
 */
 int CM_WriteAreaBits(const cm_t *cm, byte *buffer, int area)
 {
-    int     i;
-    int     floodnum;
-    int     bytes;
+    int     i, floodnum, numareas, bytes;
 
     if (!cm->cache) {
         return 0;
     }
 
-    bytes = (cm->cache->numareas + 7) >> 3;
+    numareas = cm->cache->numareas;
+    bytes = (numareas + 7) >> 3;
     Q_assert(bytes <= MAX_MAP_AREA_BYTES);
+    Q_assert(area >= 0 && area < numareas);
 
     if (map_noareas->integer || !area) {
         // for debugging, send everything
@@ -1010,7 +991,7 @@ int CM_WriteAreaBits(const cm_t *cm, byte *buffer, int area)
         memset(buffer, 0, bytes);
 
         floodnum = cm->floodnums[area];
-        for (i = 0; i < cm->cache->numareas; i++) {
+        for (i = 0; i < numareas; i++) {
             if (cm->floodnums[i] == floodnum) {
                 Q_SetBit(buffer, i);
             }
@@ -1095,51 +1076,49 @@ The client will interpolate the view position,
 so we can't use a single PVS point
 ===========
 */
+static int fatpvs_count;
+static int fatpvs_clusters[64];
+
+static void CM_FatPVS_cb(const mleaf_t *leaf, void *arg)
+{
+    int cluster = leaf->cluster;
+    if (cluster < 0)
+        return;     // not a visible leaf
+
+    for (int i = 0; i < fatpvs_count; i++)
+        if (fatpvs_clusters[i] == cluster)
+            return;     // already have the cluster we want
+
+    const bsp_t *bsp = arg;
+    const visrow_t *mask = BSP_ClusterVis(bsp, cluster, DVIS_PVS);
+
+    for (int i = 0; i < bsp->visrowsize; i++)
+        bsp->tempvis[i] |= mask[i];
+
+    if (fatpvs_count < q_countof(fatpvs_clusters))
+        fatpvs_clusters[fatpvs_count++] = cluster;
+}
+
 const visrow_t *CM_FatPVS(const cm_t *cm, vec3_t org)
 {
-    const bsp_t     *bsp = cm->cache;
-    const mleaf_t   *leafs[64];
-    int             clusters[64];
-    const visrow_t  *mask;
-    visrow_t        *temp;
-    int             i, j, count;
-    box3_t          box;
+    bsp_t *bsp = cm->cache;
 
-    if (!bsp) {   // map not loaded
-        return NULL;
-    }
-    if (!bsp->vis) {
+    if (!bsp)
+        return NULL;    // map not loaded
+    if (!bsp->vis)
         return bsp->novis;
-    }
 
-    box = Box3_Expand(Box3_FromPoint(org), 8);
-    count = CM_BoxLeafs_headnode(box, leafs, q_countof(leafs), bsp->nodes);
-    Q_assert(count > 0);
+    memset(bsp->tempvis, 0, bsp->visrowsize * sizeof(visrow_t));
+    fatpvs_count = 0;
 
-    // convert leafs to clusters
-    for (i = 0; i < count; i++) {
-        clusters[i] = leafs[i]->cluster;
-    }
+    boxleafs_t list = {
+        .box = Box3_Expand(Box3_FromPoint(org), 8),
+        .cb  = CM_FatPVS_cb,
+        .arg = bsp
+    };
+    CM_BoxLeafs_r(&list, bsp->nodes);
 
-    mask = BSP_ClusterVis(bsp, clusters[0], DVIS_PVS);
-    temp = memcpy(bsp->tempvis, mask, bsp->visrowsize * sizeof(*mask));
-
-    // or in all the other leaf bits
-    for (i = 1; i < count; i++) {
-        for (j = 0; j < i; j++) {
-            if (clusters[i] == clusters[j]) {
-                break; // already have the cluster we want
-            }
-        }
-        if (j == i) {
-            mask = BSP_ClusterVis(bsp, clusters[i], DVIS_PVS);
-            for (j = 0; j < bsp->visrowsize; j++) {
-                temp[j] |= mask[j];
-            }
-        }
-    }
-
-    return temp;
+    return fatpvs_count ? bsp->tempvis : bsp->novis;
 }
 
 /*
