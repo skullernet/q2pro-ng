@@ -14,7 +14,7 @@ QVM_OPT="-O2 -flto -target wasm32 -nostdlib -mbulk-memory -mnontrapping-fptoint
     -Wl,--no-entry,--export-dynamic,--import-undefined,--export=__stack_pointer
     -Wl,--no-growable-memory,--stack-first,-z,stack-size=0x100000
     -Wall -Wformat-security -Wpointer-arith -Wstrict-prototypes -Wno-missing-braces
-    -Iinc -DQ2_VM -DUSE_DEBUG=1 $QVM_OPT"
+    -Iinc -DQ2_VM -DHAVE_SINCOSF -DUSE_DEBUG=1 $QVM_OPT"
 
 GAME_SRC="
     src/game/xatrix/*.c

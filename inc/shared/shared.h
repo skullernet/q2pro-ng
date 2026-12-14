@@ -1205,6 +1205,12 @@ int Q_atoi(const char *s);
 
 float Q_atof(const char *s);
 
+#ifdef HAVE_SINCOSF
+#define Q_sincosf sincosf
+#else
+void Q_sincosf(float angle, float *s, float *c);
+#endif
+
 const char *COM_SkipPath(const char *pathname);
 size_t COM_StripExtension(char *out, const char *in, size_t size);
 size_t COM_DefaultExtension(char *path, const char *ext, size_t size);

@@ -41,3 +41,7 @@ foreach func: test_funcs
     config.set('HAVE_' + func.to_upper(), true)
   endif
 endforeach
+
+if cc.has_function('sincosf', args: '-D_GNU_SOURCE', dependencies: libm, prefix: '#include <math.h>')
+  config.set('HAVE_SINCOSF', true)
+endif

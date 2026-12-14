@@ -52,6 +52,7 @@ float fabsf(float f);
 float fmodf(float x, float y);
 float sinf(float f);
 float cosf(float f);
+void sincosf(float angle, float *s, float *c);
 float tanf(float f);
 float asinf(float f);
 float acosf(float f);

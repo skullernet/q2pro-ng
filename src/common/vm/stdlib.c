@@ -27,6 +27,10 @@ VM_THUNK(cosf) {
     VM_F32(0) = cosf(VM_F32(0));
 }
 
+VM_THUNK(sincosf) {
+    Q_sincosf(VM_F32(0), VM_PTR(1, float), VM_PTR(2, float));
+}
+
 VM_THUNK(tanf) {
     VM_F32(0) = tanf(VM_F32(0));
 }
@@ -154,6 +158,7 @@ VM_THUNK(strtoll) {
 const vm_import_t vm_stdlib[] = {
     VM_IMPORT_RAW(sinf, "f f"),
     VM_IMPORT_RAW(cosf, "f f"),
+    VM_IMPORT_RAW(sincosf, "fii"),
     VM_IMPORT_RAW(tanf, "f f"),
     VM_IMPORT_RAW(asinf, "f f"),
     VM_IMPORT_RAW(acosf, "f f"),

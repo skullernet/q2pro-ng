@@ -20,18 +20,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 void AngleVectors(vec3_t angles, vec3_t *forward, vec3_t *right, vec3_t *up)
 {
-    float        angle;
-    float        sr, sp, sy, cr, cp, cy;
+    float   sr, sp, sy, cr, cp, cy;
 
-    angle = DEG2RAD(angles.yaw);
-    sy = sinf(angle);
-    cy = cosf(angle);
-    angle = DEG2RAD(angles.pitch);
-    sp = sinf(angle);
-    cp = cosf(angle);
-    angle = DEG2RAD(angles.roll);
-    sr = sinf(angle);
-    cr = cosf(angle);
+    Q_sincosf(DEG2RAD(angles.yaw  ), &sy, &cy);
+    Q_sincosf(DEG2RAD(angles.pitch), &sp, &cp);
+    Q_sincosf(DEG2RAD(angles.roll ), &sr, &cr);
 
     if (forward) {
         forward->x = cp * cy;
@@ -39,13 +32,13 @@ void AngleVectors(vec3_t angles, vec3_t *forward, vec3_t *right, vec3_t *up)
         forward->z = -sp;
     }
     if (right) {
-        right->x = (-1 * sr * sp * cy + -1 * cr * -sy);
-        right->y = (-1 * sr * sp * sy + -1 * cr * cy);
-        right->z = -1 * sr * cp;
+        right->x = -(sr * sp * cy - cr * sy);
+        right->y = -(sr * sp * sy + cr * cy);
+        right->z = -(sr * cp);
     }
     if (up) {
-        up->x = (cr * sp * cy + -sr * -sy);
-        up->y = (cr * sp * sy + -sr * cy);
+        up->x = cr * sp * cy + sr * sy;
+        up->y = cr * sp * sy - sr * cy;
         up->z = cr * cp;
     }
 }
@@ -60,11 +53,9 @@ around this vector. Adapted from Mesa 3D.
 */
 void SetupRotationMatrix(axis3_t *matrix, vec3_t dir, float degrees)
 {
-    vec_t   angle, s, c, one_c, xx, yy, zz, xy, yz, zx, xs, ys, zs;
+    vec_t   s, c, one_c, xx, yy, zz, xy, yz, zx, xs, ys, zs;
 
-    angle = DEG2RAD(degrees);
-    s = sinf(angle);
-    c = cosf(angle);
+    Q_sincosf(DEG2RAD(degrees), &s, &c);
     one_c = 1.0F - c;
 
     xx = dir.x * dir.x;
@@ -1365,6 +1356,14 @@ float Q_atof(const char *s)
     float f = strtof(s, NULL);
     return isfinite(f) ? f : 0.0f;
 }
+
+#ifndef HAVE_SINCOSF
+void Q_sincosf(float angle, float *s, float *c)
+{
+    *s = sinf(angle);
+    *c = cosf(angle);
+}
+#endif
 
 #ifndef Q2_VM
 void Com_Abort(const char *fmt, ...)
