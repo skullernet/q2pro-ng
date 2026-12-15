@@ -860,8 +860,10 @@ trace_t CM_TransformedBoxTrace(const trace_args_t *args,
 
     if (trace.fraction != 1.0f) {
         // rotate plane normal into the worlds frame of reference
-        if (rotated)
+        if (rotated) {
             trace.plane.normal = Vec3_Rotate(trace.plane.normal, Axis3_Transpose(axis));
+            trace.plane.dir = DirToByte(trace.plane.normal);
+        }
 
         // offset plane distance
         trace.plane.dist += Vec3_Dot(trace.plane.normal, origin);
